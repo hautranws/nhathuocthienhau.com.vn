@@ -1,14 +1,13 @@
 import { NextResponse } from "next/server";
 
 import {
-  encodeTwilioSession,
   normalizeVietnamPhone,
-  TWILIO_SESSION_COOKIE,
 } from "@/lib/twilio-auth";
+import { ghiPhien, ghiQuyenDatPin } from "@/lib/phien";
+import { daQuaGioiHan, themMotLan } from "@/lib/gioi-han";
 import { verifyOtpRecord, verifyTwilioVerifyOtp } from "@/lib/twilio-login";
 
 export const runtime = "nodejs";
-const pinSetupCookie = "th_pin_setup_phone";
 
 export async function POST(request: Request) {
   try {
@@ -24,10 +23,21 @@ export async function POST(request: Request) {
       );
     }
 
+    if (await daQuaGioiHan("otp", phone, 8)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Bạn nhập sai quá nhiều lần. Thử lại sau 15 phút.",
+        },
+        { status: 429 },
+      );
+    }
+
     let result;
     if (process.env.TWILIO_VERIFY_SERVICE_SID) {
       const verification = await verifyTwilioVerifyOtp(phone, otp);
       if (!verification.success) {
+        await themMotLan("otp", phone, 15);
         return NextResponse.json(
           { success: false, error: verification.error },
           { status: 400 },
@@ -39,6 +49,7 @@ export async function POST(request: Request) {
     }
 
     if (!result.success) {
+      await themMotLan("otp", phone, 15);
       return NextResponse.json(
         { success: false, error: result.message },
         { status: 400 },
@@ -62,27 +73,8 @@ export async function POST(request: Request) {
       redirectTo: "/",
     });
 
-    if (result.hasPin && !resetPin) {
-      response.cookies.set({
-        name: TWILIO_SESSION_COOKIE,
-        value: encodeTwilioSession(verifiedSession),
-        httpOnly: false,
-        sameSite: "lax",
-        secure: process.env.NODE_ENV === "production",
-        path: "/",
-        maxAge: 60 * 60 * 24 * 30,
-      });
-    } else {
-      response.cookies.set({
-        name: pinSetupCookie,
-        value: verifiedSession.phone,
-        httpOnly: true,
-        sameSite: "lax",
-        secure: process.env.NODE_ENV === "production",
-        path: "/",
-        maxAge: 10 * 60,
-      });
-    }
+    if (result.hasPin && !resetPin) ghiPhien(response, verifiedSession);
+    else ghiQuyenDatPin(response, verifiedSession.phone);
 
     return response;
   } catch (error: unknown) {

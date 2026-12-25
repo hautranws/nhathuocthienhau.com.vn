@@ -399,24 +399,18 @@ export default function CheckoutPage() {
       const user = await getSafeSupabaseUser();
       setUser(user);
       if (user) {
-        const { data: addresses } = await supabase
-          .from("user_addresses")
-          .select("*")
-          .eq("user_id", user.id)
-          .order("is_default", { ascending: false });
-        if (addresses) setSavedAddresses(addresses);
-
-        const { data: lastOrder } = await supabase
-          .from("orders")
-          .select("*")
-          .eq("user_id", user.id)
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .single();
+        const [resDiaChi, resDon] = await Promise.all([
+          fetch("/api/toi/dia-chi", { cache: "no-store" }),
+          fetch("/api/toi/don-hang", { cache: "no-store" }),
+        ]);
+        if (resDiaChi.ok) {
+          setSavedAddresses((await resDiaChi.json()).diaChi || []);
+        }
+        const lastOrder = resDon.ok ? (await resDon.json()).don?.[0] : null;
         if (lastOrder) {
           setFormValues({
             fullName: lastOrder.customer_name || "",
-            phone: lastOrder.customer_phone || "",
+            phone: lastOrder.phone || "",
             note: "",
           });
         } else {
@@ -716,17 +710,15 @@ export default function CheckoutPage() {
 
     if (user && deliveryMethod === "home" && selectedAddressId === "new") {
       try {
-        await supabase
-          .from("user_addresses")
-          .insert([
-            {
-              user_id: user.id,
-              name: formValues.fullName,
-              phone: formValues.phone,
-              full_address: finalAddress,
-              is_default: savedAddresses.length === 0,
-            },
-          ]);
+        await fetch("/api/toi/dia-chi", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: formValues.fullName,
+            phone: formValues.phone,
+            full_address: finalAddress,
+          }),
+        });
       } catch (err) {}
     }
 
@@ -769,7 +761,6 @@ export default function CheckoutPage() {
           couponCode: appliedCoupon ? (appliedCoupon as any).code : null,
           customer: orderInfo,
           paymentMethod: paymentMethod,
-          userId: user?.id,
           shippingFee,
           isFreeShip: shippingFee === 0,
           shippingMode,
@@ -800,7 +791,7 @@ export default function CheckoutPage() {
         <button
           type="button"
           onClick={() => router.push("/")}
-          className="rounded-full bg-blue-700 px-6 py-2.5 text-sm font-semibold text-white hover:bg-blue-800"
+          className="rounded-xl bg-blue-700 px-6 py-2.5 text-sm font-semibold text-white hover:bg-blue-800"
         >
           Xem sản phẩm
         </button>
@@ -808,7 +799,7 @@ export default function CheckoutPage() {
     );
 
   return (
-    <div className="min-h-screen bg-gray-100 p-4 font-sans pt-8">
+    <div className="min-h-screen bg-nen p-4 font-sans pt-8">
       <div className="max-w-6xl mx-auto">
         <h1 className="text-3xl font-bold text-blue-800 mb-8 border-l-4 border-blue-600 pl-4">
           Thanh toán

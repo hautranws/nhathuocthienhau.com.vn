@@ -351,11 +351,11 @@ export default function EditProductPage({
     );
 
   return (
-    <div className="min-h-screen bg-gray-100 p-8">
+    <div className="bg-gray-50 p-8">
       <div className="max-w-4xl mx-auto bg-white rounded-xl shadow-md p-8 border border-gray-200">
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-2xl font-bold text-yellow-600 uppercase flex items-center gap-2">
-            ✏️ CHỈNH SỬA SẢN PHẨM
+          <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+            Sửa sản phẩm
           </h1>
           <Link
             href="/admin/activity"

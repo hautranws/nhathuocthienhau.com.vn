@@ -107,7 +107,7 @@ export default function ProductList({
     <div className="lg:grid lg:grid-cols-[230px_1fr] lg:items-start lg:gap-5">
       <aside
         id="bo-loc"
-        className={`${moLoc ? "block" : "hidden"} mb-4 space-y-5 rounded-xl bg-white p-4 lg:sticky lg:top-40 lg:mb-0 lg:block`}
+        className={`${moLoc ? "block" : "hidden"} mb-4 space-y-5 rounded-2xl bg-nen p-4 lg:sticky lg:top-40 lg:mb-0 lg:block`}
       >
         {locDanhMuc &&
           cacDanhMuc.length > 2 &&
@@ -168,7 +168,7 @@ export default function ProductList({
             ))}
           </ul>
         ) : (
-          <div className="rounded-xl bg-white px-4 py-16 text-center">
+          <div className="rounded-2xl bg-nen px-4 py-16 text-center">
             <p className="font-semibold text-gray-900">
               {dangLoc
                 ? "Không có sản phẩm nào khớp bộ lọc"
@@ -178,7 +178,7 @@ export default function ProductList({
               <button
                 type="button"
                 onClick={xoaLoc}
-                className="mt-4 rounded-full bg-action px-6 py-2.5 text-sm font-semibold text-white hover:bg-action-dark"
+                className="mt-4 rounded-xl bg-action px-6 py-2.5 text-sm font-semibold text-white hover:bg-action-dark"
               >
                 Xóa bộ lọc
               </button>
@@ -195,7 +195,7 @@ export default function ProductList({
             <button
               type="button"
               onClick={() => setSoHien(soHien + MOI_LAN)}
-              className="rounded-full border border-action bg-white px-8 py-2.5 text-sm font-semibold text-action hover:bg-blue-50"
+              className="rounded-xl border border-action bg-white px-8 py-2.5 text-sm font-semibold text-action hover:bg-blue-50"
             >
               Xem thêm {Math.min(MOI_LAN, ketQua.length - soHien)} sản phẩm
             </button>

@@ -8,7 +8,9 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get("code");
 
   // "next" là trang đích sẽ chuyển đến sau khi login xong (mặc định là trang chủ /)
-  const next = searchParams.get("next") ?? "/";
+  // Chỉ nhận đường dẫn trong web mình, để không ai lợi dụng chuyển khách sang trang khác
+  const xin = searchParams.get("next") ?? "/";
+  const next = /^\/(?![\/\\])/.test(xin) ? xin : "/";
 
   if (code) {
     // Lấy cookie store (phải await trong Next.js mới)

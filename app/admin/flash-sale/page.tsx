@@ -1,6 +1,5 @@
 "use client";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { supabase } from "@/lib/supabaseClient";
 import { formatPrice, parsePrice } from "@/lib/format-price";
 import {
@@ -272,9 +271,6 @@ export default function AdminFlashSale() {
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-4 text-gray-900 md:p-6">
       <div>
-        <Link href="/admin" className="text-sm text-action hover:underline">
-          Quay lại trang quản trị
-        </Link>
         <h1 className="mt-1 text-2xl font-bold">Giảm giá và Flash Sale</h1>
         <p className="mt-1 text-gray-600">
           Tick chọn sản phẩm, nhập mức giảm rồi bấm Áp dụng. Khách trả đúng giá

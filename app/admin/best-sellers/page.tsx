@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
-import Link from "next/link";
+import { anhSanPham } from "@/lib/san-pham";
 
 export default function BestSellersAdminPage() {
   const [bestSellers, setBestSellers] = useState<any[]>([]);
@@ -18,7 +18,7 @@ export default function BestSellersAdminPage() {
     setLoading(true);
     const { data } = await supabase
       .from("products")
-      .select("id, title, price, img, sku")
+      .select("id, title, price, sku")
       .eq("is_best_seller", true)
       .order("id", { ascending: false });
     setBestSellers(data || []);
@@ -30,7 +30,7 @@ export default function BestSellersAdminPage() {
     setSearching(true);
     const { data } = await supabase
       .from("products")
-      .select("id, title, price, img, sku, is_best_seller")
+      .select("id, title, price, sku, is_best_seller")
       .ilike("title", `%${searchInput.trim()}%`)
       .limit(20);
     setSearchResults(data || []);
@@ -60,33 +60,15 @@ export default function BestSellersAdminPage() {
     fetchBestSellers();
   };
 
-  const getThumbnail = (img: any) => {
-    if (!img) return null;
-    try {
-      if (img.startsWith("[")) {
-        const parsed = JSON.parse(img);
-        return Array.isArray(parsed) ? parsed[0] : img;
-      }
-      return img;
-    } catch {
-      return img;
-    }
-  };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6 font-sans">
+    <div className="bg-gray-50 p-6 font-sans">
       <div className="max-w-5xl mx-auto space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <Link
-              href="/admin"
-              className="text-sm text-blue-600 hover:underline"
-            >
-              ← Quay lại Dashboard
-            </Link>
-            <h1 className="text-2xl font-bold text-orange-600 mt-1 flex items-center gap-2">
-              🔥 Quản lý Sản Phẩm Bán Chạy
+            <h1 className="text-2xl font-bold text-gray-900 mt-1 flex items-center gap-2">
+              Khách hay mua
             </h1>
             <p className="text-sm text-gray-500">
               Đang có <strong>{bestSellers.length}</strong> sản phẩm hiển thị ở
@@ -119,7 +101,7 @@ export default function BestSellersAdminPage() {
           </div>
 
           {searchResults.length > 0 && (
-            <div className="border border-gray-100 rounded-lg overflow-hidden">
+            <div className="border border-gray-100 rounded-lg overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="bg-gray-50 text-gray-600 font-bold text-xs uppercase">
                   <tr>
@@ -134,18 +116,12 @@ export default function BestSellersAdminPage() {
                   {searchResults.map((p) => (
                     <tr key={p.id} className="hover:bg-gray-50">
                       <td className="p-3">
-                        {getThumbnail(p.img) ? (
-                          <img
-                            src={getThumbnail(p.img)}
+                        <img
+                            src={anhSanPham(p.id)}
                             className="w-10 h-10 object-contain border rounded bg-white"
                             loading="lazy"
                             alt=""
                           />
-                        ) : (
-                          <div className="w-10 h-10 bg-gray-100 rounded flex items-center justify-center text-gray-400 text-xs">
-                            No img
-                          </div>
-                        )}
                       </td>
                       <td className="p-3 font-medium text-gray-800 max-w-xs">
                         <div className="line-clamp-2">{p.title}</div>
@@ -189,7 +165,7 @@ export default function BestSellersAdminPage() {
         </div>
 
         {/* Danh sách hiện tại */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-x-auto">
           <div className="p-5 border-b border-gray-100 flex items-center justify-between">
             <h2 className="font-bold text-gray-700">
               🔥 Danh sách bán chạy hiện tại ({bestSellers.length} sản phẩm)
@@ -220,16 +196,12 @@ export default function BestSellersAdminPage() {
                       {idx + 1}
                     </td>
                     <td className="p-4">
-                      {getThumbnail(p.img) ? (
-                        <img
-                          src={getThumbnail(p.img)}
+                      <img
+                          src={anhSanPham(p.id)}
                           className="w-10 h-10 object-contain border rounded bg-white"
                           loading="lazy"
                           alt=""
                         />
-                      ) : (
-                        <div className="w-10 h-10 bg-gray-100 rounded" />
-                      )}
                     </td>
                     <td className="p-4 font-medium text-gray-800">
                       <div className="line-clamp-2">{p.title}</div>

@@ -81,9 +81,9 @@ export default function AddStorePage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-100 p-8 flex justify-center">
+    <div className="bg-gray-50 p-8 flex justify-center">
       <div className="bg-white p-8 rounded-xl shadow-lg w-full max-w-2xl">
-        <h1 className="text-2xl font-bold text-blue-800 mb-6">🏥 Thêm Nhà Thuốc Mới</h1>
+        <h1 className="text-2xl font-bold text-gray-900 mb-6">Thêm Nhà Thuốc Mới</h1>
         
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* Tên & SĐT */}

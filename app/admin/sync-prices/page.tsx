@@ -2,7 +2,6 @@
 import React, { useState, useRef } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import * as XLSX from "xlsx";
-import Link from "next/link";
 import { formatPrice, parsePrice } from "@/lib/format-price";
 
 // --- TYPES ---
@@ -853,19 +852,13 @@ export default function SyncPricesPage() {
     });
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6 font-sans text-gray-800">
+    <div className="bg-gray-50 p-6 font-sans text-gray-800">
       <div className="max-w-6xl mx-auto space-y-6">
         {/* BREADCRUMB & TITLE */}
         <div className="flex justify-between items-center bg-white p-6 rounded-xl shadow-sm border border-gray-100">
           <div>
-            <Link
-              href="/admin"
-              className="text-sm text-blue-600 hover:underline mb-2 inline-block"
-            >
-              ← Quay lại Quản trị
-            </Link>
             <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-              🔄 Đồng Bộ Giá Hàng Loạt (Sapo)
+              Cập nhật giá từ Excel
             </h1>
             <p className="text-sm text-gray-500 mt-1">
               Cập nhật giá website tự động từ file xuất của hệ thống Sapo.

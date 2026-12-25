@@ -11,10 +11,6 @@ const nextConfig: NextConfig = {
         protocol: 'https',
         hostname: 'via.placeholder.com', // Cho phép ảnh mẫu (nếu có)
       },
-      {
-        protocol: 'https',
-        hostname: 'nhathuoclongchau.com.vn', // Cho phép ảnh demo (nếu có)
-      },
     ],
   },
 };

@@ -106,7 +106,7 @@ export default function SearchBar() {
           type="search"
           placeholder="Tìm tên thuốc, sản phẩm, công dụng"
           aria-label="Tìm sản phẩm"
-          className="h-12 w-full rounded-full border border-transparent bg-white pl-5 pr-14 text-base text-gray-900 outline-none placeholder:text-gray-500 focus:border-[#ffc42e]"
+          className="h-12 w-full rounded-xl border-2 border-blue-500 bg-white pl-5 pr-14 text-base text-gray-900 outline-none placeholder:text-gray-500 focus:border-green-600"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           onKeyDown={handleKeyDown}
@@ -116,7 +116,7 @@ export default function SearchBar() {
           type="button"
           onClick={handleSearch}
           aria-label="Tìm"
-          className="absolute bottom-1 right-1 top-1 flex w-10 items-center justify-center rounded-full bg-action text-white transition-colors hover:bg-action-dark"
+          className="absolute inset-y-0 right-0 flex w-14 items-center justify-center rounded-r-xl bg-blue-500 text-white transition-colors hover:bg-blue-600"
         >
           <Search size={18} aria-hidden />
         </button>

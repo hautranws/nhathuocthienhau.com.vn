@@ -1,6 +1,5 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import { getSafeSupabaseUser, supabase } from "@/lib/supabaseClient";
 import { Plus, MapPin, Edit2, Trash2, X } from "lucide-react";
 
 export default function AddressPage() {
@@ -26,17 +25,9 @@ export default function AddressPage() {
   }, []);
 
   const fetchAddresses = async () => {
-    const user = await getSafeSupabaseUser();
-    if (!user) return;
-
-    const { data, error } = await supabase
-      .from("user_addresses")
-      .select("*")
-      .eq("user_id", user.id)
-      .order("is_default", { ascending: false }) // Mặc định lên đầu
-      .order("created_at", { ascending: false });
-
-    if (!error && data) setAddresses(data);
+    const res = await fetch("/api/toi/dia-chi", { cache: "no-store" });
+    const kq = await res.json().catch(() => ({}));
+    if (res.ok) setAddresses(kq.diaChi || []);
     setLoading(false);
   };
 
@@ -65,30 +56,25 @@ export default function AddressPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const user = await getSafeSupabaseUser();
-    if (!user) return;
-
     // Ghép địa chỉ lại thành 1 chuỗi hiển thị
     const fullAddressString = `${formData.specific}, ${formData.ward}, ${formData.district}, ${formData.city}`
         .replace(/, ,/g, ",") // Xóa dấu phẩy thừa nếu user bỏ trống
         .replace(/^, /, ""); 
 
-    if (editingId) {
-      // UPDATE
-      await supabase.from("user_addresses").update({
-        name: formData.name,
-        phone: formData.phone,
-        full_address: fullAddressString
-      }).eq("id", editingId);
-    } else {
-      // INSERT
-      await supabase.from("user_addresses").insert([{
-        user_id: user.id,
+    const res = await fetch("/api/toi/dia-chi", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: editingId,
         name: formData.name,
         phone: formData.phone,
         full_address: fullAddressString,
-        is_default: addresses.length === 0 // Nếu là địa chỉ đầu tiên thì set mặc định luôn
-      }]);
+      }),
+    });
+    if (!res.ok) {
+      const kq = await res.json().catch(() => ({}));
+      alert(kq.error || "Chưa lưu được địa chỉ.");
+      return;
     }
 
     setIsModalOpen(false);
@@ -97,7 +83,7 @@ export default function AddressPage() {
 
   const handleDelete = async (id: string) => {
     if(confirm("Bạn có chắc muốn xóa địa chỉ này?")) {
-        await supabase.from("user_addresses").delete().eq("id", id);
+        await fetch(`/api/toi/dia-chi?id=${id}`, { method: "DELETE" });
         fetchAddresses();
     }
   };
@@ -105,14 +91,14 @@ export default function AddressPage() {
   if (loading) return <div className="p-10 text-center">Đang tải...</div>;
 
   return (
-    <div className="bg-white rounded-xl shadow-sm min-h-[500px] flex flex-col p-6">
+    <div className="bg-white rounded-xl shadow-sm min-h-[320px] flex flex-col p-6">
       
       {/* HEADER: Tiêu đề & Nút thêm */}
       <div className="flex justify-between items-center mb-6">
          <h2 className="text-xl font-bold text-gray-800">Quản lý sổ địa chỉ</h2>
          <button 
             onClick={() => handleOpenModal()}
-            className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-full flex items-center gap-2 text-sm shadow-md transition"
+            className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-xl flex items-center gap-2 text-sm shadow-md transition"
          >
             <Plus size={18} />
             Thêm địa chỉ mới
@@ -158,7 +144,7 @@ export default function AddressPage() {
                             {!addr.is_default && (
                                 <button 
                                     onClick={() => handleDelete(addr.id)}
-                                    className="text-red-500 text-sm font-medium hover:underline flex items-center gap-1 opacity-0 group-hover:opacity-100 transition"
+                                    className="text-red-500 text-sm font-medium hover:underline flex items-center gap-1 transition"
                                 >
                                     <Trash2 size={14} /> Xóa
                                 </button>

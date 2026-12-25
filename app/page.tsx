@@ -1,14 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { unstable_cache } from "next/cache";
-import {
-  FileText,
-  MapPin,
-  MessageCircle,
-  Package,
-  Pill,
-  ShieldCheck,
-} from "lucide-react";
+import { FileText, MapPin, MessageCircle, Package, Pill } from "lucide-react";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { COT_DANH_SACH, mucGiam } from "@/lib/san-pham";
 import { layUuDai } from "@/lib/uu-dai";
@@ -23,10 +16,13 @@ import {
   type BannerTrangChu,
 } from "@/constants/trang-chu";
 import Banner from "@/components/Banner";
+import BanChay from "@/components/BanChay";
+import BannerLeHoi from "@/components/BannerLeHoi";
 import CategoryGrid from "@/components/CategoryGrid";
-import ChienDich from "@/components/ChienDich";
 import FlashSale from "@/components/FlashSale";
-import ThuongHieuYeuThich from "@/components/ThuongHieuYeuThich";
+import HangTinDung from "@/components/HangTinDung";
+import KhoiSanPham from "@/components/KhoiSanPham";
+import NhuCau from "@/components/NhuCau";
 import ProductRow from "@/components/ProductRow";
 import type { SanPhamThe } from "@/components/ProductCard";
 
@@ -73,6 +69,10 @@ const layDuLieu = unstable_cache(
   { revalidate: 60 },
 );
 
+// Số lĩnh vực đầu tiên được bày thành khối lớn, các lĩnh vực còn lại nằm trong
+// khung "Bạn cần gì hôm nay?"
+const SO_KHOI_LON = 4;
+
 const LOI_TAT = [
   { ten: "Tư vấn với dược sĩ", href: LIEN_HE.zalo, icon: MessageCircle },
   { ten: "Tra cứu thuốc", href: "/tra-cuu-thuoc", icon: Pill },
@@ -113,18 +113,6 @@ export default async function Home() {
     (l) => l.ds.length > 0,
   );
 
-  const hangLinhVuc = (ds: typeof khung) =>
-    ds.map((l) => (
-      <ProductRow
-        key={l.id}
-        id={l.id}
-        tieuDe={l.ten}
-        moTa={l.moTa}
-        href={l.href}
-        sanPham={l.ds}
-      />
-    ));
-
   const dangGiam = duLieu?.dangGiam || [];
   // Đọc từ dữ liệu lưu tạm nên kiểm tra lại giờ flash sale
   const giamDen = dangGiam.reduce((m, p) => Math.max(m, mucGiam(p)), 0);
@@ -141,74 +129,37 @@ export default async function Home() {
     <main>
       <h1 className="sr-only">Nhà Thuốc Thiên Hậu</h1>
 
-      <div className="bg-gradient-to-b from-[#1550d8] via-[#3f8df0] to-surface">
-        {CHIEN_DICH.hien && <ChienDich giamDen={giamDen} />}
-        <div className="container mx-auto space-y-3 px-3 pt-3 md:space-y-4 md:px-4 md:pt-0">
-          <div className="grid gap-3 md:gap-4 lg:grid-cols-[1fr_300px]">
-            <Banner banners={banners} />
-            <div className="hidden grid-rows-2 gap-4 lg:grid">
-              <a
-                href={LIEN_HE.zalo}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex flex-col justify-between rounded-2xl bg-brand p-5 text-white transition-opacity hover:opacity-95"
-              >
-                <MessageCircle size={28} strokeWidth={1.5} aria-hidden />
-                <span>
-                  <span className="block text-lg font-bold leading-6">
-                    Chưa biết chọn loại nào?
-                  </span>
-                  <span className="mt-1 block text-sm text-white/85">
-                    Nhắn Zalo, dược sĩ tư vấn miễn phí
-                  </span>
-                </span>
-              </a>
-              <Link
-                href="/he-thong-nha-thuoc"
-                className="flex flex-col justify-between rounded-2xl bg-white p-5 text-brand transition-shadow hover:shadow-md"
-              >
-                <ShieldCheck size={28} strokeWidth={1.5} aria-hidden />
-                <span>
-                  <span className="block text-lg font-bold leading-6">
-                    Hàng chính hãng
-                  </span>
-                  <span className="mt-1 block text-sm text-gray-600">
-                    Mua trên web hoặc ghé nhà thuốc gần bạn
-                  </span>
-                </span>
-              </Link>
-            </div>
-          </div>
+      {CHIEN_DICH.hien && <BannerLeHoi giamDen={giamDen} />}
 
-          <ul className="no-scrollbar -mx-3 flex gap-2 overflow-x-auto px-3 md:mx-0 md:grid md:grid-cols-5 md:gap-3 md:px-0">
-            {LOI_TAT.map(({ ten, href, icon: Icon }) => {
-              const ngoai = href.startsWith("http");
-              return (
-                <li key={ten} className="shrink-0">
-                  <Link
-                    href={href}
-                    target={ngoai ? "_blank" : undefined}
-                    rel={ngoai ? "noopener noreferrer" : undefined}
-                    className="flex h-full items-center gap-2.5 rounded-xl bg-white px-4 py-3 text-sm font-semibold text-gray-900 transition-shadow hover:shadow-md md:py-4"
-                  >
-                    <Icon
-                      size={22}
-                      strokeWidth={1.75}
-                      className="shrink-0 text-action"
-                      aria-hidden
-                    />
-                    <span className="whitespace-nowrap">{ten}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      </div>
+      <nav aria-label="Lối tắt" className="border-b border-blue-100">
+        <ul className="no-scrollbar container mx-auto flex overflow-x-auto px-1 md:justify-between md:px-4">
+          {LOI_TAT.map(({ ten, href, icon: Icon }) => {
+            const ngoai = href.startsWith("http");
+            return (
+              <li key={ten} className="shrink-0">
+                <Link
+                  href={href}
+                  target={ngoai ? "_blank" : undefined}
+                  rel={ngoai ? "noopener noreferrer" : undefined}
+                  className="flex items-center gap-2 whitespace-nowrap px-3 py-4 text-sm font-semibold text-brand hover:text-green-600"
+                >
+                  <Icon
+                    size={20}
+                    strokeWidth={1.75}
+                    className="shrink-0 text-green-600"
+                    aria-hidden
+                  />
+                  {ten}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
 
-      <div className="container mx-auto space-y-8 px-3 pb-4 pt-8 md:space-y-12 md:px-4 md:pt-10">
+      <div className="container mx-auto space-y-12 px-3 pb-4 pt-6 md:space-y-16 md:px-4 md:pt-10">
         {!duLieu && (
-          <p className="rounded-xl bg-white p-8 text-center text-gray-700">
+          <p className="rounded-2xl bg-nen p-8 text-center text-gray-700">
             Chưa tải được danh sách sản phẩm. Bạn thử tải lại trang, hoặc gọi{" "}
             <a
               href={`tel:${LIEN_HE.dienThoai}`}
@@ -224,34 +175,49 @@ export default async function Home() {
           flash={duLieu?.flash || []}
           goiY={chon(KHUNG_NOI_BAT.sanPham)}
           tieuDeGoiY={KHUNG_NOI_BAT.tieuDe}
+          moTaGoiY={KHUNG_NOI_BAT.moTa}
         />
 
-        <ProductRow
-          id="ban-chay"
-          tieuDe="Sản phẩm bán chạy"
-          khung
+        <BanChay
           sanPham={(duLieu?.banChay || []).filter((p) => !p.is_out_of_stock)}
         />
 
-        <CategoryGrid />
+        <Banner banners={banners} />
 
-        <ThuongHieuYeuThich ds={thuongHieu} />
+        {khung.slice(0, SO_KHOI_LON).map((l, i) => (
+          <KhoiSanPham
+            key={l.id}
+            id={l.id}
+            tieuDe={l.ten}
+            moTa={l.moTa}
+            href={l.href}
+            mau={i % 2 ? "xanhLa" : "xanhDuong"}
+            sanPham={l.ds}
+          />
+        ))}
 
-        {hangLinhVuc(khung.slice(0, 3))}
-
-        {hangLinhVuc(khung.slice(3, 6))}
+        <NhuCau
+          muc={khung.slice(SO_KHOI_LON).map((l) => ({
+            id: l.id,
+            ten: l.ten,
+            href: l.href,
+            sanPham: l.ds,
+          }))}
+        />
 
         <Banner banners={bannersGiua} nho />
 
-        {hangLinhVuc(khung.slice(6))}
+        <CategoryGrid />
+
+        <HangTinDung ds={thuongHieu} />
 
         <ProductRow
           id="chon-loc"
-          tieuDe="Sản phẩm chọn lọc"
+          tieuDe="Có thể bạn quan tâm"
           sanPham={duLieu?.chonLoc || []}
         />
 
-        <p className="text-xs leading-5 text-gray-500">
+        <p className="text-xs leading-5 text-gray-600">
           Thực phẩm bảo vệ sức khỏe không phải là thuốc, không có tác dụng thay
           thế thuốc chữa bệnh. Đọc kỹ hướng dẫn sử dụng trước khi dùng.
         </p>

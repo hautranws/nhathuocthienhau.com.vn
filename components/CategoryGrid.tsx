@@ -94,23 +94,23 @@ const categories = [
 export default function CategoryGrid() {
   return (
     <section>
-      <h2 className="mb-3 text-lg font-bold text-brand md:mb-4 md:text-2xl">
-        Danh mục nổi bật
+      <h2 className="mb-4 text-xl font-bold text-brand md:text-[1.75rem]">
+        Tìm theo nhóm
       </h2>
-      <ul className="grid grid-cols-3 gap-2 md:grid-cols-4 md:gap-3 lg:grid-cols-6">
+      <ul className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-3 xl:grid-cols-4">
         {categories.map(({ id, name, href, icon: Icon }) => (
           <li key={id}>
             <Link
               href={href}
-              className="flex h-full flex-col items-center rounded-xl bg-white px-2 py-4 text-center transition-shadow hover:shadow-md"
+              className="group flex h-full items-center gap-3 rounded-2xl border border-blue-100 p-3 transition-colors hover:border-green-300 hover:bg-green-50 md:p-4"
             >
               <Icon
-                size={32}
-                strokeWidth={1.5}
-                className="text-action"
+                size={26}
+                strokeWidth={1.75}
+                className="shrink-0 text-green-600"
                 aria-hidden
               />
-              <span className="mt-2.5 text-xs font-semibold leading-4 text-gray-900 md:text-sm">
+              <span className="text-sm font-semibold leading-5 text-gray-900 md:text-base">
                 {name}
               </span>
             </Link>

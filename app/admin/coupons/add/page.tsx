@@ -186,7 +186,7 @@ export default function AddCouponPage() {
   );
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6 font-sans">
+    <div className="bg-gray-50 p-6 font-sans">
       <div className="max-w-4xl mx-auto">
         <Link href="/admin/coupons" className="text-gray-500 hover:text-blue-600 mb-6 inline-block">
           ← Quay lại danh sách
@@ -194,7 +194,7 @@ export default function AddCouponPage() {
 
         <div className="bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden">
           <div className="bg-blue-600 p-6">
-            <h1 className="text-2xl font-bold text-white">🎁 Tạo Khuyến Mãi Mới</h1>
+            <h1 className="text-2xl font-bold text-white">Tạo Khuyến Mãi Mới</h1>
           </div>
 
           <form onSubmit={handleSubmit} className="p-8 space-y-6">

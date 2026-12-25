@@ -2,22 +2,30 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 
 import {
-  encodeTwilioSession,
   normalizeVietnamPhone,
-  TWILIO_SESSION_COOKIE,
 } from "@/lib/twilio-auth";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { docQuyenDatPin, ghiPhien, xoaQuyenDatPin } from "@/lib/phien";
 import { hashPin, isValidPin } from "@/lib/twilio-pin";
 
 export const runtime = "nodejs";
-const pinSetupCookie = "th_pin_setup_phone";
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const setupPhone = (await cookies()).get(pinSetupCookie)?.value;
+    const setupPhone = docQuyenDatPin(await cookies());
     const phone = normalizeVietnamPhone(String(setupPhone ?? ""));
     const pin = String(body?.pin ?? "").trim();
+
+    if (!setupPhone) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Phiên xác minh đã hết hạn. Vui lòng nhận lại mã OTP.",
+        },
+        { status: 401 },
+      );
+    }
 
     if (!phone || !isValidPin(pin)) {
       return NextResponse.json(
@@ -60,21 +68,8 @@ export async function POST(request: Request) {
       redirectTo: "/",
     });
 
-    response.cookies.set({
-      name: TWILIO_SESSION_COOKIE,
-      value: encodeTwilioSession(session),
-      httpOnly: false,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 30,
-    });
-    response.cookies.set({
-      name: pinSetupCookie,
-      value: "",
-      path: "/",
-      maxAge: 0,
-    });
+    ghiPhien(response, session);
+    xoaQuyenDatPin(response);
 
     return response;
   } catch (error: unknown) {

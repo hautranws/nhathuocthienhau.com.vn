@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { createServerClient } from "@supabase/ssr";
 
-import { decodeTwilioSession, formatVietnamPhone, normalizeVietnamPhone, TWILIO_SESSION_COOKIE } from "@/lib/twilio-auth";
+import { laAdmin } from "@/lib/nguoi-dung";
+import { formatVietnamPhone, normalizeVietnamPhone } from "@/lib/twilio-auth";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
 type ImportedCustomer = {
@@ -63,56 +63,7 @@ async function findOrCreateAuthUser(
 
 export async function POST(request: Request) {
   try {
-    const rawSession = request.headers.get("cookie")?.split(";").map((item) => item.trim()).find((item) => item.startsWith(`${TWILIO_SESSION_COOKIE}=`))?.slice(TWILIO_SESSION_COOKIE.length + 1);
-    const twilioSession = decodeTwilioSession(rawSession);
-    let userId = twilioSession?.userId;
-
-    if (!userId) {
-      const supabase = createServerClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-        {
-          cookies: {
-            getAll() {
-              return request.headers.get("cookie")
-                ?.split(";")
-                .map((item) => item.trim())
-                .filter(Boolean)
-                .map((item) => {
-                  const separator = item.indexOf("=");
-                  return {
-                    name: item.slice(0, separator),
-                    value: item.slice(separator + 1),
-                  };
-                }) ?? [];
-            },
-            setAll() {
-              // This route only verifies the existing session.
-            },
-          },
-        },
-      );
-      const { data } = await supabase.auth.getUser();
-      userId = data.user?.id;
-    }
-
-    if (!userId) {
-      return NextResponse.json({ success: false, error: "Bạn không có quyền thực hiện thao tác này." }, { status: 403 });
-    }
-
-    if (twilioSession) {
-      return NextResponse.json({ success: false, error: "Tài khoản đăng nhập bằng số điện thoại không có quyền admin." }, { status: 403 });
-    }
-
-    const { data: adminUser, error: adminError } = await supabaseAdmin
-      .from("admin_users")
-      .select("id")
-      .eq("user_id", userId)
-      .eq("is_active", true)
-      .maybeSingle();
-
-    if (adminError) throw adminError;
-    if (!adminUser) {
+    if (!(await laAdmin())) {
       return NextResponse.json({ success: false, error: "Tài khoản hiện tại chưa có quyền admin trong hệ thống." }, { status: 403 });
     }
 

@@ -1,17 +1,15 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
 import { Suspense } from "react";
 import "./globals.css";
 // Import CartProvider
 import { CartProvider } from "@/context/CartContext";
+import KhungWeb from "@/components/KhungWeb";
 import Header from "@/components/Header";
 import MobileBottomNav from "@/components/MobileBottomNav";
 import Footer from "@/components/Footer";
 import LiveChat from "@/components/LiveChat";
 import PageLoader from "@/components/PageLoader";
 import PurchaseChannelBanner from "@/components/PurchaseChannelBanner";
-
-const inter = Inter({ subsets: ["latin", "vietnamese"] });
 
 export const metadata: Metadata = {
   metadataBase: new URL(
@@ -49,10 +47,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="vi">
-      <body
-        className={`${inter.className} bg-surface`}
-        suppressHydrationWarning={true}
-      >
+      <body suppressHydrationWarning={true}>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -71,16 +66,23 @@ export default function RootLayout({
           <Suspense fallback={null}>
             <PageLoader />
           </Suspense>
-          <PurchaseChannelBanner />
-          <Header />
-
-          <div className="pb-20 md:pb-0">{children}</div>
-
-          <MobileBottomNav />
-
-          <LiveChat />
-
-          <Footer />
+          <KhungWeb
+            dau={
+              <>
+                <PurchaseChannelBanner />
+                <Header />
+              </>
+            }
+            cuoi={
+              <>
+                <MobileBottomNav />
+                <LiveChat />
+                <Footer />
+              </>
+            }
+          >
+            {children}
+          </KhungWeb>
         </CartProvider>
       </body>
     </html>

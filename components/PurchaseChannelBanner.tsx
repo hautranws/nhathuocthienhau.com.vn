@@ -79,7 +79,9 @@ export default function PurchaseChannelBanner() {
               alt="Logo Nhà thuốc Thiên Hậu"
               className="mb-3 h-16 w-28 rounded-md bg-white object-contain p-2"
             />
-            <span className="block text-sm font-bold sm:text-base">Website Thiên Hậu</span>
+            <span className="block text-sm font-bold sm:text-base">
+              Website Thiên Hậu
+            </span>
             <span className="mt-1 block text-xs text-blue-100 sm:text-sm">
               Tiếp tục mua hàng
             </span>
@@ -97,7 +99,9 @@ export default function PurchaseChannelBanner() {
               alt="Logo Zalo OA"
               className="mb-3 h-16 w-16 object-contain"
             />
-            <span className="block text-sm font-bold sm:text-base">Zalo OA Thiên Hậu</span>
+            <span className="block text-sm font-bold sm:text-base">
+              Zalo OA Thiên Hậu
+            </span>
             <span className="mt-1 block text-xs text-blue-700 sm:text-sm">
               Nhắn tin với nhà thuốc
             </span>

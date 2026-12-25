@@ -1,6 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
+import { anhSanPham } from "@/lib/san-pham";
 
 export default function AdminHomepageManager() {
   const [products, setProducts] = useState<any[]>([]);
@@ -18,7 +19,7 @@ export default function AdminHomepageManager() {
     try {
       const { data, error } = await supabase
         .from("products")
-        .select("id, title, img, price, is_homepage_visible")
+        .select("id, title, price, is_homepage_visible")
         .eq("is_homepage_visible", true)
         .order("id", { ascending: false });
 
@@ -40,7 +41,7 @@ export default function AdminHomepageManager() {
       // Thêm is_homepage_visible vào để nút bấm biết trạng thái hiện tại
       const { data, error } = await supabase
         .from("products")
-        .select("id, title, img, price, is_homepage_visible")
+        .select("id, title, price, is_homepage_visible")
         .ilike("title", `%${searchTerm}%`)
         .limit(30);
 
@@ -110,25 +111,15 @@ export default function AdminHomepageManager() {
     setSaving(false);
   };
 
-  const getThumbnail = (imgData: string) => {
-    if (!imgData) return "/placeholder-product.png";
-    try {
-      const parsed = JSON.parse(imgData);
-      return Array.isArray(parsed) ? parsed[0] : imgData;
-    } catch {
-      return imgData;
-    }
-  };
 
   return (
     <div className="bg-white rounded-xl shadow-md p-6 border border-gray-100 mt-8">
       <h2 className="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-2">
-        🏠 Quản lý sản phẩm Trang chủ
+        Có thể bạn quan tâm
       </h2>
 
       <p className="text-gray-500 text-sm mb-6">
-        Chọn các sản phẩm bạn muốn hiển thị ưu tiên trên trang chủ thay vì hiển
-        thị tự động các sản phẩm mới nhất.
+        Các sản phẩm chọn ở đây hiện trong hàng cuối cùng của trang chủ.
       </p>
 
       {/* Thanh tìm kiếm sản phẩm */}
@@ -147,20 +138,6 @@ export default function AdminHomepageManager() {
         >
           Tìm kiếm
         </button>
-        <button
-          onClick={async () => {
-            const { data, error } = await supabase
-              .from("products")
-              .select("count");
-            alert(
-              "Kết quả test: " +
-                (error ? error.message : "Có " + data[0].count + " sản phẩm"),
-            );
-          }}
-          className="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg font-bold hover:bg-gray-300 transition"
-        >
-          Test Connect
-        </button>
       </div>
 
       {/* Kết quả tìm kiếm */}
@@ -176,7 +153,7 @@ export default function AdminHomepageManager() {
                 className="flex items-center gap-4 p-3 border rounded-lg hover:bg-gray-50"
               >
                 <img
-                  src={getThumbnail(p.img)}
+                  src={anhSanPham(p.id)}
                   className="w-12 h-12 object-contain rounded border bg-white"
                   alt=""
                 />
@@ -223,7 +200,7 @@ export default function AdminHomepageManager() {
                 className="flex items-center gap-4 p-3 border border-blue-100 bg-blue-50/30 rounded-lg"
               >
                 <img
-                  src={getThumbnail(p.img)}
+                  src={anhSanPham(p.id)}
                   className="w-12 h-12 object-contain rounded border bg-white"
                   alt=""
                 />

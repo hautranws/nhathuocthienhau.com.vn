@@ -22,13 +22,13 @@ export default async function TrangUuDai() {
         {dangGiam.length > 0 ? (
           <ProductList sanPham={dangGiam} locDanhMuc />
         ) : (
-          <div className="rounded-xl bg-white px-4 py-16 text-center">
+          <div className="rounded-2xl bg-nen px-4 py-16 text-center">
             <p className="font-semibold text-gray-900">
               Hiện chưa có sản phẩm giảm giá
             </p>
             <Link
               href="/"
-              className="mt-5 inline-block rounded-full bg-action px-6 py-2.5 text-sm font-semibold text-white hover:bg-action-dark"
+              className="mt-5 inline-block rounded-xl bg-action px-6 py-2.5 text-sm font-semibold text-white hover:bg-action-dark"
             >
               Về trang chủ
             </Link>

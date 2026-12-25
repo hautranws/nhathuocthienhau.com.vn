@@ -45,39 +45,39 @@ export default function ProfileLayout({
   const displayPhone = user?.phone || user?.email || "Chưa cập nhật";
 
   return (
-    <div className="bg-gray-100 min-h-screen py-6 font-sans">
-      <div className="container mx-auto px-4 flex flex-col md:flex-row gap-6">
+    <div className="bg-nen min-h-screen py-4 md:py-6">
+      <div className="container mx-auto px-4 flex flex-col gap-4 md:flex-row md:gap-6">
         
         {/* --- CỘT TRÁI (SIDEBAR) --- */}
         <div className="w-full md:w-1/4 flex flex-col gap-4">
           {/* Card Thông tin tóm tắt */}
-          <div className="bg-blue-600 rounded-xl p-6 text-white flex flex-col items-center text-center shadow-lg relative overflow-hidden">
+          <div className="relative hidden flex-col items-center overflow-hidden rounded-2xl bg-green-600 p-6 text-center text-white md:flex">
              {/* Trang trí nền */}
              <div className="absolute top-0 right-0 w-20 h-20 bg-white opacity-10 rounded-full -mr-10 -mt-10"></div>
              <div className="absolute bottom-0 left-0 w-16 h-16 bg-white opacity-10 rounded-full -ml-8 -mb-8"></div>
              
-             <div className="w-16 h-16 bg-blue-400 rounded-full flex items-center justify-center text-2xl font-bold mb-3 border-4 border-blue-500 shadow-sm relative z-10">
+             <div className="w-16 h-16 bg-green-700 rounded-full flex items-center justify-center text-2xl font-bold mb-3 border-4 border-green-500 shadow-sm relative z-10">
                 {displayName.charAt(0).toUpperCase()}
              </div>
              <h3 className="font-bold text-lg relative z-10">{displayName.toUpperCase()}</h3>
-             <p className="text-blue-200 text-sm relative z-10">{displayPhone}</p>
+             <p className="text-white/90 text-sm relative z-10">{displayPhone}</p>
           </div>
 
           {/* Menu Danh mục */}
-          <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+          <div className="no-scrollbar flex overflow-x-auto rounded-2xl bg-white md:block md:overflow-hidden">
              {menuItems.map((item) => {
                 const isActive = pathname === item.href;
                 return (
                   <Link 
                     key={item.href} 
                     href={item.href}
-                    className={`flex items-center gap-3 px-5 py-4 transition border-b border-gray-50 last:border-0 ${
+                    className={`flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-3.5 text-sm transition md:gap-3 md:border-b md:border-gray-50 md:px-5 md:py-4 md:text-base ${
                         isActive 
-                        ? "bg-blue-50 text-blue-700 font-bold border-l-4 border-l-blue-600" 
+                        ? "border-b-2 border-b-green-600 font-bold text-green-700 md:bg-green-50" 
                         : "text-gray-600 hover:bg-gray-50 hover:text-blue-600"
                     }`}
                   >
-                     <span className={isActive ? "text-blue-600" : "text-gray-400"}>{item.icon}</span>
+                     <span className={isActive ? "text-green-600" : "text-gray-400"}>{item.icon}</span>
                      <span>{item.name}</span>
                   </Link>
                 );
@@ -85,7 +85,7 @@ export default function ProfileLayout({
              
              <button 
                 onClick={handleLogout}
-                className="w-full flex items-center gap-3 px-5 py-4 text-gray-600 hover:bg-red-50 hover:text-red-600 transition text-left border-t border-gray-100"
+                className="flex shrink-0 items-center gap-2 whitespace-nowrap px-4 py-3.5 text-sm md:w-full md:gap-3 md:px-5 md:py-4 md:text-base text-gray-600 hover:bg-red-50 hover:text-red-600 transition text-left border-t border-gray-100"
              >
                 <span className="text-gray-400"><LogOut size={20} /></span>
                 <span>Đăng xuất</span>
@@ -94,7 +94,7 @@ export default function ProfileLayout({
         </div>
 
         {/* --- CỘT PHẢI (NỘI DUNG CHÍNH) --- */}
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
            {children}
         </div>
 

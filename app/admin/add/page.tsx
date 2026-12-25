@@ -326,11 +326,11 @@ export default function AddProductPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-100 p-8">
+    <div className="bg-gray-50 p-8">
       <div className="max-w-4xl mx-auto bg-white rounded-xl shadow-md p-8 border border-gray-200">
         <div className="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
-          <h1 className="text-2xl font-bold text-blue-800">
-            QUẢN LÝ: ĐĂNG SẢN PHẨM (ALBUM ẢNH)
+          <h1 className="text-2xl font-bold text-gray-900">
+            Thêm sản phẩm
           </h1>
           <div className="flex items-center gap-3">
             <Link
@@ -338,12 +338,6 @@ export default function AddProductPage() {
               className="bg-yellow-100 text-yellow-800 px-4 py-2 rounded-lg text-sm font-bold hover:bg-yellow-200 transition flex items-center gap-1"
             >
               📋 Danh sách & Sửa/Xóa
-            </Link>
-            <Link
-              href="/admin"
-              className="text-sm text-gray-500 hover:text-blue-600 underline whitespace-nowrap"
-            >
-              ← Quay về Dashboard
             </Link>
           </div>
         </div>

@@ -47,7 +47,7 @@ export default async function SearchPage({
         {sanPham.length > 0 ? (
           <ProductList key={query} sanPham={sanPham} locDanhMuc />
         ) : (
-          <div className="rounded-xl bg-white px-4 py-16 text-center">
+          <div className="rounded-2xl bg-nen px-4 py-16 text-center">
             <p className="font-semibold text-gray-900">
               {!query
                 ? "Nhập tên thuốc hoặc sản phẩm vào ô tìm kiếm phía trên"
@@ -66,13 +66,13 @@ export default async function SearchPage({
                 href={LIEN_HE.zalo}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-full bg-action px-6 py-2.5 text-sm font-semibold text-white hover:bg-action-dark"
+                className="rounded-xl bg-action px-6 py-2.5 text-sm font-semibold text-white hover:bg-action-dark"
               >
                 Hỏi dược sĩ
               </a>
               <Link
                 href="/"
-                className="rounded-full border border-gray-300 px-6 py-2.5 text-sm font-semibold text-gray-900 hover:bg-gray-50"
+                className="rounded-xl border border-gray-300 px-6 py-2.5 text-sm font-semibold text-gray-900 hover:bg-gray-50"
               >
                 Về trang chủ
               </Link>

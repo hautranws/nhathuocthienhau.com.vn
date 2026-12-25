@@ -27,7 +27,7 @@ const COT = [
 
 export default function Footer() {
   return (
-    <footer className="mt-12 bg-white pb-20 pt-10 text-gray-700 md:pb-8">
+    <footer className="mt-16 bg-nen pb-20 pt-10 text-gray-700 md:pb-8">
       <div className="container mx-auto px-4">
         <div className="grid grid-cols-2 gap-8 md:grid-cols-4">
           {COT.map((cot) => (
@@ -120,8 +120,8 @@ export default function Footer() {
 
         <div className="mt-8 space-y-1 border-t border-gray-200 pt-6 text-xs leading-5 text-gray-600">
           <p className="text-sm font-semibold text-gray-900">
-            © {new Date().getFullYear()} Hộ kinh doanh nhà thuốc Thiên Hậu 1. Chủ
-            sở hữu Phạm Anh Thư
+            © {new Date().getFullYear()} Hộ kinh doanh nhà thuốc Thiên Hậu 1.
+            Chủ sở hữu Phạm Anh Thư
           </p>
           <p>
             Địa chỉ: Số 130 đường Tây Hòa Khu Phố 1 Phước Long A Thành phố Thủ

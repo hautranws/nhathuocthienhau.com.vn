@@ -1,6 +1,5 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import { getSafeSupabaseUser, supabase } from "@/lib/supabaseClient";
 import { FileText, Plus, Upload, X, Clock } from "lucide-react";
 
 type PrescriptionProduct = {
@@ -15,9 +14,10 @@ type PrescriptionRecord = {
   status: string;
   image_url: string;
   products_suggested?: PrescriptionProduct[];
+  pharmacist_note?: string | null;
 };
 
-// Các tab trạng thái giống Long Châu
+// Các tab trạng thái
 const TABS = [
   { id: "all", label: "Tất cả" },
   { id: "pending", label: "Chờ tư vấn" },
@@ -43,16 +43,9 @@ export default function MyPrescriptionsPage() {
   }, []);
 
   const fetchData = async () => {
-    const user = await getSafeSupabaseUser();
-    if (!user) return;
-
-    const { data } = await supabase
-      .from("user_prescriptions")
-      .select("*")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false });
-
-    if (data) setPrescriptions(data as PrescriptionRecord[]);
+    const res = await fetch("/api/toi/don-thuoc", { cache: "no-store" });
+    const kq = await res.json().catch(() => ({}));
+    if (res.ok) setPrescriptions((kq.donThuoc || []) as PrescriptionRecord[]);
     setLoading(false);
   };
 
@@ -62,38 +55,16 @@ export default function MyPrescriptionsPage() {
     if (!uploadFile) return alert("Vui lòng chọn ảnh đơn thuốc");
 
     setIsSubmitting(true);
-    const user = await getSafeSupabaseUser();
-    if (!user) return;
-
     try {
-      // A. Upload ảnh
-      const fileName = `${user.id}_${Date.now()}`;
-      const { error: uploadError } = await supabase.storage
-        .from("prescriptions")
-        .upload(fileName, uploadFile);
-
-      if (uploadError) throw uploadError;
-
-      // B. Lấy link ảnh
-      const { data: urlData } = supabase.storage
-        .from("prescriptions")
-        .getPublicUrl(fileName);
-
-      // C. Lưu vào Database
-      const title = `Đơn thuốc ${new Date().toLocaleDateString("vi-VN")}`;
-      const { error: dbError } = await supabase
-        .from("user_prescriptions")
-        .insert([
-          {
-            user_id: user.id,
-            title: title,
-            image_url: urlData.publicUrl,
-            note: userNote,
-            status: "pending",
-          },
-        ]);
-
-      if (dbError) throw dbError;
+      const form = new FormData();
+      form.append("anh", uploadFile);
+      form.append("ghiChu", userNote);
+      const res = await fetch("/api/toi/don-thuoc", {
+        method: "POST",
+        body: form,
+      });
+      const kq = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(kq.error || "Chưa gửi được đơn thuốc.");
 
       alert("Gửi yêu cầu thành công! Dược sĩ sẽ liên hệ sớm.");
       setIsModalOpen(false);
@@ -147,13 +118,13 @@ export default function MyPrescriptionsPage() {
   if (loading) return <div className="p-10 text-center">Đang tải...</div>;
 
   return (
-    <div className="bg-white rounded-xl shadow-sm min-h-[500px] flex flex-col p-6">
+    <div className="bg-white rounded-xl shadow-sm min-h-[320px] flex flex-col p-6">
       {/* HEADER */}
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-xl font-bold text-gray-800">Đơn thuốc của tôi</h2>
         <button
           onClick={() => setIsModalOpen(true)}
-          className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-full flex items-center gap-2 text-sm shadow-md transition"
+          className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-xl flex items-center gap-2 text-sm shadow-md transition"
         >
           <Plus size={18} />
           Gửi yêu cầu mới
@@ -195,9 +166,6 @@ export default function MyPrescriptionsPage() {
                 <div>
                   <div className="flex items-center gap-2">
                     <h3 className="font-bold text-gray-800">{item.title}</h3>
-                    <button className="text-gray-400 hover:text-blue-600">
-                      <FileText size={14} />
-                    </button>
                   </div>
                   <p className="text-xs text-gray-500 mt-1 flex items-center gap-1">
                     <Clock size={12} />{" "}
@@ -207,7 +175,7 @@ export default function MyPrescriptionsPage() {
                 <div>{renderStatus(item.status)}</div>
               </div>
 
-              {/* Dòng 2: Nội dung đơn (Giống hình Long Châu) */}
+              {/* Dòng 2: Nội dung đơn  */}
               <div className="flex gap-4">
                 {/* Ảnh Đơn Thuốc (User gửi) */}
                 <div
@@ -243,6 +211,10 @@ export default function MyPrescriptionsPage() {
                         ),
                       )}
                     </div>
+                  ) : item.pharmacist_note ? (
+                    <p className="whitespace-pre-line text-sm text-gray-800">
+                      Dược sĩ: {item.pharmacist_note}
+                    </p>
                   ) : (
                     <p className="text-sm text-gray-500 italic">
                       {item.status === "pending"
@@ -250,9 +222,6 @@ export default function MyPrescriptionsPage() {
                         : "Chưa có danh sách thuốc chi tiết."}
                     </p>
                   )}
-                  <button className="text-blue-600 text-xs mt-2 hover:underline">
-                    Xem chi tiết ›
-                  </button>
                 </div>
               </div>
 
@@ -261,9 +230,9 @@ export default function MyPrescriptionsPage() {
                 <p className="text-xs text-gray-500">
                   Cảm ơn bạn đã tin tưởng Nhà thuốc Thiên Hậu.
                 </p>
-                <button className="bg-blue-600 text-white text-xs font-bold py-2 px-4 rounded-full hover:bg-blue-700 transition">
-                  Tư vấn lại cho tôi
-                </button>
+                <a href="https://zalo.me/3788256104237241918" target="_blank" rel="noopener noreferrer" className="bg-blue-600 text-white text-xs font-bold py-2 px-4 rounded-xl hover:bg-blue-700 transition">
+                  Nhắn dược sĩ
+                </a>
               </div>
             </div>
           ))
@@ -325,7 +294,7 @@ export default function MyPrescriptionsPage() {
               <button
                 disabled={isSubmitting}
                 type="submit"
-                className={`w-full py-3 rounded-full font-bold text-white transition ${isSubmitting ? "bg-gray-400" : "bg-blue-600 hover:bg-blue-700"}`}
+                className={`w-full py-3 rounded-xl font-bold text-white transition ${isSubmitting ? "bg-gray-400" : "bg-blue-600 hover:bg-blue-700"}`}
               >
                 {isSubmitting ? "Đang gửi..." : "Gửi yêu cầu"}
               </button>

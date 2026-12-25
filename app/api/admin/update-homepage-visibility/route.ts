@@ -1,8 +1,11 @@
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { khongCoQuyen, laAdmin } from "@/lib/nguoi-dung";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(request: NextRequest) {
   try {
+    if (!(await laAdmin())) return khongCoQuyen();
+
     const { productId, isVisible } = await request.json();
 
     if (!productId) {

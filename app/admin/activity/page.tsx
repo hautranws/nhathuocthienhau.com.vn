@@ -1,6 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
+import { anhSanPham } from "@/lib/san-pham";
 import Link from "next/link";
 
 export default function ActivityLogPage() {
@@ -17,7 +18,7 @@ export default function ActivityLogPage() {
     // Lấy dữ liệu (Đảm bảo lấy category_id)
     const { data, error } = await supabase
       .from("products")
-      .select("id, title, price, img, created_at, category_id") 
+      .select("id, title, price, created_at, category_id") 
       .order("created_at", { ascending: false }); // Mới nhất lên đầu
 
     if (error) {
@@ -55,18 +56,12 @@ export default function ActivityLogPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-100 p-6 font-sans">
+    <div className="bg-gray-50 p-6 font-sans">
       <div className="max-w-5xl mx-auto">
         <div className="flex justify-between items-center mb-8">
-          <h1 className="text-2xl font-bold text-blue-900 uppercase flex items-center gap-2">
-            📅 Nhật Ký Đăng Bài
+          <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+            Mới đăng gần đây
           </h1>
-          <Link
-            href="/admin"
-            className="bg-white border border-gray-300 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-50 text-sm font-bold shadow-sm"
-          >
-            ← Quay lại Dashboard
-          </Link>
         </div>
 
         {loading ? (
@@ -108,23 +103,11 @@ export default function ActivityLogPage() {
                     <tbody className="divide-y divide-gray-100">
                       {logs[date].map((product: any) => {
                         // Xử lý ảnh
-                        let imgUrl = "/product-placeholder.svg";
-                        try {
-                            if (product.img) {
-                                if (product.img.startsWith("[")) {
-                                    const parsed = JSON.parse(product.img);
-                                    if (Array.isArray(parsed) && parsed.length > 0) imgUrl = parsed[0];
-                                } else {
-                                    imgUrl = product.img;
-                                }
-                            }
-                        } catch (e) {}
-
                         return (
                           <tr key={product.id} className="hover:bg-blue-50 transition-colors group">
                             <td className="py-3 pl-2">
                               <img
-                                src={imgUrl}
+                                src={anhSanPham(product.id)}
                                 alt="img"
                                 className="w-10 h-10 object-cover rounded border bg-white"
                                 onError={(e) => {

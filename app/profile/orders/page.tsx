@@ -1,7 +1,6 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { getSafeSupabaseUser, supabase } from "@/lib/supabaseClient";
 import { Search, PackageOpen, ShoppingBag, Truck, CheckCircle, XCircle, RefreshCcw } from "lucide-react";
 
 // Định nghĩa các trạng thái đơn hàng (Tab)
@@ -23,21 +22,10 @@ export default function MyOrdersPage() {
   // --- 1. LẤY DỮ LIỆU ĐƠN HÀNG TỪ SUPABASE ---
   useEffect(() => {
     const fetchOrders = async () => {
-      const user = await getSafeSupabaseUser();
-      if (!user) return;
-
-      // [ĐÃ SỬA] Lấy thêm dữ liệu từ bảng order_items
-      const { data, error } = await supabase
-        .from("orders")
-        .select("*, order_items(*)") 
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false });
-
-      if (!error && data) {
-        setOrders(data);
-      } else if (error) {
-        console.error("Lỗi lấy đơn hàng:", error);
-      }
+      const res = await fetch("/api/toi/don-hang", { cache: "no-store" });
+      const kq = await res.json().catch(() => ({}));
+      if (res.ok) setOrders(kq.don || []);
+      else console.error("Lỗi lấy đơn hàng:", kq.error);
       setLoading(false);
     };
     fetchOrders();
@@ -46,7 +34,7 @@ export default function MyOrdersPage() {
   // --- 2. LỌC ĐƠN HÀNG THEO TAB VÀ TÌM KIẾM ---
   const filteredOrders = orders.filter((order) => {
     // Lọc theo Tab (Trạng thái)
-    const matchStatus = activeTab === "all" ? true : order.payment_status === activeTab || order.status === activeTab;
+    const matchStatus = activeTab === "all" ? true : order.payment_status === activeTab || (activeTab === "cancelled" && order.payment_status === "failed") || (activeTab === "pending" && order.payment_status === "paid");
     
     // Lọc theo Tìm kiếm (Mã đơn hoặc Tên sản phẩm)
     const matchSearch = 
@@ -65,6 +53,7 @@ export default function MyOrdersPage() {
         case 'paid': return <span className="text-green-600 font-bold flex items-center gap-1"><CheckCircle size={14}/> Đã thanh toán</span>; // Thêm trạng thái thanh toán
         case 'shipping': return <span className="text-blue-500 font-bold flex items-center gap-1"><Truck size={14}/> Đang giao</span>;
         case 'completed': return <span className="text-green-500 font-bold flex items-center gap-1"><CheckCircle size={14}/> Đã giao</span>;
+        case 'failed':
         case 'cancelled': return <span className="text-red-500 font-bold flex items-center gap-1"><XCircle size={14}/> Đã hủy</span>;
         case 'returned': return <span className="text-gray-500 font-bold flex items-center gap-1"><RefreshCcw size={14}/> Trả hàng</span>;
         default: return <span className="text-gray-500">Chờ cập nhật</span>;
@@ -74,18 +63,18 @@ export default function MyOrdersPage() {
   if (loading) return <div className="p-10 text-center bg-white rounded-xl">Đang tải đơn hàng...</div>;
 
   return (
-    <div className="bg-white rounded-xl shadow-sm min-h-[500px] flex flex-col">
+    <div className="bg-white rounded-xl shadow-sm min-h-[320px] flex flex-col">
       
       {/* --- HEADER: TIÊU ĐỀ & TÌM KIẾM --- */}
       <div className="p-6 border-b flex flex-col md:flex-row justify-between items-center gap-4">
          <h2 className="text-lg font-bold text-gray-800">Đơn hàng của tôi</h2>
          
-         {/* Ô tìm kiếm giống Long Châu */}
+         {/* Ô tìm kiếm */}
          <div className="relative w-full md:w-96">
             <input 
               type="text" 
               placeholder="Tìm theo tên đơn, mã đơn, hoặc tên sản phẩm..." 
-              className="w-full bg-gray-100 border-none rounded-full py-2 px-4 pr-10 text-sm focus:ring-2 focus:ring-blue-200 outline-none"
+              className="w-full bg-gray-100 border-none rounded-xl py-2 px-4 pr-10 text-sm focus:ring-2 focus:ring-blue-200 outline-none"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -128,7 +117,7 @@ export default function MyOrdersPage() {
                </p>
                <Link 
                   href="/" 
-                  className="bg-blue-600 text-white font-bold py-3 px-8 rounded-full hover:bg-blue-700 shadow-lg hover:shadow-xl transition transform hover:-translate-y-1"
+                  className="bg-blue-600 text-white font-bold py-3 px-8 rounded-xl hover:bg-blue-700 shadow-lg hover:shadow-xl transition transform hover:-translate-y-1"
                >
                   Khám phá ngay
                </Link>
@@ -145,7 +134,7 @@ export default function MyOrdersPage() {
                            <div className="text-xs text-gray-500">{new Date(order.created_at).toLocaleDateString('vi-VN')}</div>
                         </div>
                         <div className="text-sm">
-                           {renderStatusBadge(order.payment_status === 'paid' ? 'paid' : (order.status || 'pending'))}
+                           {renderStatusBadge(order.payment_status || "pending")}
                         </div>
                      </div>
 
@@ -179,10 +168,10 @@ export default function MyOrdersPage() {
 
                      {/* Footer Card */}
                      <div className="flex justify-end gap-3 pt-2 border-t border-gray-50">
-                        <button className="px-4 py-2 border border-gray-300 rounded-full text-sm font-medium hover:bg-gray-50 transition">
+                        <button className="px-4 py-2 border border-gray-300 rounded-xl text-sm font-medium hover:bg-gray-50 transition">
                            Xem chi tiết
                         </button>
-                        <button className="px-4 py-2 bg-blue-600 text-white rounded-full text-sm font-bold hover:bg-blue-700 transition">
+                        <button className="px-4 py-2 bg-blue-600 text-white rounded-xl text-sm font-bold hover:bg-blue-700 transition">
                            Mua lại
                         </button>
                      </div>

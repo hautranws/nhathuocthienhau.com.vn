@@ -2,7 +2,6 @@ import crypto from "crypto";
 
 import { supabaseAdmin } from "./supabaseAdmin";
 import {
-  encodeTwilioSession,
   normalizeVietnamPhone,
   type TwilioLoginSession,
 } from "./twilio-auth";
@@ -26,7 +25,6 @@ type VerifyOtpResult =
       session: TwilioLoginSession;
       isAdmin: boolean;
       hasPin: boolean;
-      sessionCookie: string;
     };
 
 function otpHash(phone: string, otp: string) {
@@ -38,7 +36,7 @@ function otpHash(phone: string, otp: string) {
 }
 
 export function generateOtpCode() {
-  return Math.floor(100000 + Math.random() * 900000).toString();
+  return crypto.randomInt(100000, 1000000).toString();
 }
 
 export function hashOtpCode(phone: string, otp: string) {
@@ -327,6 +325,5 @@ export async function verifyOtpRecord(
     session,
     isAdmin: false,
     hasPin: Boolean(mapping?.pin_hash),
-    sessionCookie: encodeTwilioSession(session),
   };
 }

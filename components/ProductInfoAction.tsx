@@ -41,7 +41,7 @@ export default function ProductInfoAction({
 
   if (isOutOfStock || isRx) {
     return (
-      <div className="rounded-xl bg-surface p-4 md:p-5">
+      <div className="rounded-xl bg-nen p-4 md:p-5">
         <p className="text-lg font-bold text-brand">
           {isOutOfStock ? "Sản phẩm tạm hết hàng" : "Thuốc kê đơn"}
         </p>
@@ -55,13 +55,13 @@ export default function ProductInfoAction({
             href={LINK_ZALO}
             target="_blank"
             rel="noreferrer"
-            className="flex-1 rounded-full bg-action py-3 text-center font-semibold text-white hover:bg-action-dark"
+            className="flex-1 rounded-xl bg-action py-3 text-center font-semibold text-white hover:bg-action-dark"
           >
             Nhắn Zalo
           </a>
           <a
             href={`tel:${DIEN_THOAI}`}
-            className="flex-1 rounded-full border border-action bg-white py-3 text-center font-semibold text-action hover:bg-blue-50"
+            className="flex-1 rounded-xl border border-action bg-white py-3 text-center font-semibold text-action hover:bg-blue-50"
           >
             Gọi nhà thuốc
           </a>
@@ -93,7 +93,7 @@ export default function ProductInfoAction({
 
   return (
     <div>
-      <div className="rounded-xl bg-surface p-4 md:p-5">
+      <div className="rounded-xl bg-nen p-4 md:p-5">
         {dangFlash && (
           <p className="mb-1 text-sm font-bold text-red-600">Flash Sale</p>
         )}
@@ -107,7 +107,7 @@ export default function ProductInfoAction({
               <span className="text-gray-500 line-through">
                 {formatPrice(giaCu)}đ
               </span>
-              <span className="rounded bg-red-600 px-1.5 py-0.5 text-xs font-bold text-white">
+              <span className="rounded-lg bg-mai px-2 py-1 text-xs font-bold text-brand">
                 -{giam}%
               </span>
             </>
@@ -148,7 +148,7 @@ export default function ProductInfoAction({
 
       <div className="mt-5 flex items-center gap-4">
         <span className="text-sm font-semibold text-gray-900">Số lượng</span>
-        <div className="flex items-center rounded-full border border-gray-300 bg-white">
+        <div className="flex items-center rounded-xl border border-gray-300 bg-white">
           <button
             type="button"
             aria-label="Giảm số lượng"
@@ -179,7 +179,7 @@ export default function ProductInfoAction({
         <button
           type="button"
           onClick={themVaoGio}
-          className="flex-1 rounded-full border border-action bg-white py-3.5 font-semibold text-action hover:bg-blue-50"
+          className="flex-1 rounded-xl border border-action bg-white py-3.5 font-semibold text-action hover:bg-blue-50"
         >
           Thêm vào giỏ
         </button>
@@ -189,7 +189,7 @@ export default function ProductInfoAction({
             themVaoGio();
             router.push("/checkout");
           }}
-          className="flex-1 rounded-full bg-action py-3.5 font-semibold text-white hover:bg-action-dark"
+          className="flex-1 rounded-xl bg-green-600 py-3.5 font-semibold text-white hover:bg-green-700"
         >
           Mua ngay
         </button>

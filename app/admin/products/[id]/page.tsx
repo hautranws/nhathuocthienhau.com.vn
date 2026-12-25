@@ -319,11 +319,11 @@ export default function EditProductPage() {
     );
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6 font-sans">
+    <div className="bg-gray-50 p-6 font-sans">
       <div className="max-w-3xl mx-auto bg-white rounded-xl shadow-md overflow-hidden">
         <div className="bg-blue-600 px-6 py-4 flex justify-between items-center">
           <h1 className="text-white text-xl font-bold">
-            ✏️ Chỉnh Sửa Sản Phẩm
+            Sửa sản phẩm
           </h1>
           <Link
             href="/admin/inventory"

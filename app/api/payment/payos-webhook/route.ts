@@ -1,40 +1,50 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import { supabaseAdmin } from "../../../../lib/supabaseAdmin";
+import { supabaseAdmin } from "@/lib/supabaseAdmin";
+
+export const runtime = "nodejs";
+
+// PayOS ký dữ liệu bằng "Checksum key". Không kiểm chữ ký thì ai cũng có thể
+// báo khống là đơn đã thanh toán.
+function dungChuKy(data: Record<string, unknown>, chuKy: unknown) {
+  const khoa = process.env.PAYOS_CHECKSUM_KEY;
+  if (!khoa || typeof chuKy !== "string") return false;
+  const chuoi = Object.keys(data)
+    .sort()
+    .map((k) => {
+      const v = data[k];
+      if (v === null || v === undefined) return `${k}=`;
+      return `${k}=${typeof v === "object" ? JSON.stringify(v) : v}`;
+    })
+    .join("&");
+  const dung = createHmac("sha256", khoa).update(chuoi).digest();
+  const nhan = Buffer.from(chuKy, "hex");
+  return nhan.length === dung.length && timingSafeEqual(nhan, dung);
+}
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
-
-    // PayOS sẽ gửi data về với cấu trúc có chứa 'success' và 'data'
-    const { data, success } = body;
-
-    // KHI KHÁCH CHUYỂN KHOẢN THÀNH CÔNG
-    if (success === true && data) {
-      const orderId = data.orderCode; // Mã đơn hàng mà PayOS trả về
-
-      // Cập nhật trạng thái đơn hàng trong Database
-      const { error } = await supabaseAdmin
-        .from("orders")
-        .update({ 
-            payment_status: "paid", // Đổi thành Đã thanh toán
-            // Bạn có thể thêm trường updated_at: new Date() nếu DB có yêu cầu
-        }) 
-        .eq("id", orderId);
-
-      if (error) {
-        console.error("Lỗi cập nhật đơn hàng:", error);
-        return NextResponse.json({ success: false, message: "Lỗi Server" }, { status: 500 });
-      }
-
-      console.log(`✅ [PAYOS WEBHOOK] Đã xác nhận thanh toán thành công đơn #${orderId}`);
+    const { data, success, signature } = await req.json();
+    if (!data || typeof data !== "object" || !dungChuKy(data, signature)) {
+      return NextResponse.json(
+        { success: false, message: "Chữ ký không hợp lệ" },
+        { status: 401 },
+      );
     }
 
-    // BẮT BUỘC: Phải trả về Status 200 để PayOS biết web đã nhận được thông báo, 
-    // nếu không PayOS sẽ gửi lại liên tục.
+    if (success === true) {
+      const { error } = await supabaseAdmin
+        .from("orders")
+        .update({ payment_status: "paid" })
+        .eq("id", data.orderCode);
+      if (error) throw error;
+    }
     return NextResponse.json({ success: true, message: "Webhook received" });
-
-  } catch (error: any) {
-    console.error("Webhook Error:", error);
-    return NextResponse.json({ success: false, message: error.message }, { status: 500 });
+  } catch (error) {
+    console.error("Lỗi webhook PayOS:", error);
+    return NextResponse.json(
+      { success: false, message: "Lỗi máy chủ" },
+      { status: 500 },
+    );
   }
 }

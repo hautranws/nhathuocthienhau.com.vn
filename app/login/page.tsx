@@ -2,7 +2,6 @@
 import React, { Suspense, useRef, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { normalizeVietnamPhone } from "@/lib/twilio-auth";
 
@@ -88,7 +87,7 @@ function LoginPageContent() {
   // --- KIỂM TRA SỐ ĐIỆN THOẠI ---
   const handlePhoneSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!phone) return setMessage("❌ Vui lòng nhập số điện thoại");
+    if (!phone) return setMessage("Vui lòng nhập số điện thoại");
     setLoading(true);
     setMessage("");
 
@@ -108,7 +107,7 @@ function LoginPageContent() {
         }
 
         setOtpSent(true);
-        setMessage("✅ Đã gửi mã OTP Twilio để đặt lại mã PIN.");
+        setMessage("Đã gửi mã OTP để đặt lại mã PIN.");
         return;
       }
 
@@ -127,7 +126,7 @@ function LoginPageContent() {
 
       if (checkResult.hasPin) {
         setRequiresPin(true);
-        setMessage("✅ Số điện thoại đã có tài khoản. Vui lòng nhập mã PIN 6 số.");
+        setMessage("Số điện thoại đã có tài khoản. Vui lòng nhập mã PIN 6 số.");
         return;
       }
 
@@ -146,11 +145,11 @@ function LoginPageContent() {
       }
 
       setOtpSent(true);
-      setMessage("✅ Đã gửi mã OTP qua Twilio SMS.");
+      setMessage("Đã gửi mã OTP qua tin nhắn SMS.");
     } catch (error: unknown) {
       const errorMessage =
         error instanceof Error ? error.message : "Không gửi được mã OTP.";
-      setMessage(`❌ Lỗi gửi mã: ${errorMessage}`);
+      setMessage(`Lỗi gửi mã: ${errorMessage}`);
     } finally {
       setLoading(false);
     }
@@ -175,7 +174,7 @@ function LoginPageContent() {
 
       window.location.assign(result.redirectTo ?? redirectTo);
     } catch (error: unknown) {
-      setMessage(`❌ ${error instanceof Error ? error.message : "Mã PIN không đúng."}`);
+      setMessage(`${error instanceof Error ? error.message : "Mã PIN không đúng."}`);
     } finally {
       setLoading(false);
     }
@@ -184,7 +183,7 @@ function LoginPageContent() {
   const handleSetPin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!/^\d{6}$/.test(pin)) {
-      return setMessage("❌ Mã PIN phải gồm đúng 6 chữ số.");
+      return setMessage("Mã PIN phải gồm đúng 6 chữ số.");
     }
 
     setLoading(true);
@@ -204,7 +203,7 @@ function LoginPageContent() {
 
       window.location.assign(result.redirectTo ?? redirectTo);
     } catch (error: unknown) {
-      setMessage(`❌ ${error instanceof Error ? error.message : "Không thể lưu mã PIN."}`);
+      setMessage(`${error instanceof Error ? error.message : "Không thể lưu mã PIN."}`);
     } finally {
       setLoading(false);
     }
@@ -240,15 +239,15 @@ function LoginPageContent() {
         setNeedsPinSetup(true);
         setMessage(
           isForgotPin
-            ? "✅ Đã xác minh số điện thoại. Hãy đặt mã PIN mới."
-            : "✅ Số điện thoại đã được xác minh. Hãy tạo mã PIN 6 số.",
+            ? "Đã xác minh số điện thoại. Hãy đặt mã PIN mới."
+            : "Số điện thoại đã được xác minh. Hãy tạo mã PIN 6 số.",
         );
       } else {
         window.location.assign(result.redirectTo ?? redirectTo);
       }
     } catch (error: unknown) {
       setMessage(
-        `❌ ${error instanceof Error ? error.message : "Lỗi xác thực OTP."}`,
+        `${error instanceof Error ? error.message : "Lỗi xác thực OTP."}`,
       );
     } finally {
       setLoading(false);
@@ -259,7 +258,7 @@ function LoginPageContent() {
   const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email || !password)
-      return setMessage("❌ Vui lòng nhập email và mật khẩu");
+      return setMessage("Vui lòng nhập email và mật khẩu");
 
     setLoading(true);
     setMessage("");
@@ -284,72 +283,23 @@ function LoginPageContent() {
         router.push(adminData ? "/admin" : "/");
       }
     } catch {
-      setMessage(`❌ Đăng nhập thất bại: Sai email hoặc mật khẩu.`);
+      setMessage(`Đăng nhập thất bại: Sai email hoặc mật khẩu.`);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-blue-50 font-sans p-4 relative overflow-hidden">
-      {/* Nút đóng (Về trang chủ) */}
-      <Link
-        href="/"
-        className="absolute top-4 right-4 text-gray-500 hover:text-black"
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 24 24"
-          strokeWidth={1.5}
-          stroke="currentColor"
-          className="w-8 h-8"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M6 18L18 6M6 6l12 12"
-          />
-        </svg>
-      </Link>
-
-      <div className="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md relative animate-fade-in-up">
+    <div className="flex min-h-[70vh] items-start justify-center bg-nen p-4 pt-8 md:items-center md:pt-4 relative overflow-hidden">
+      <div className="bg-white p-8 rounded-3xl w-full max-w-md relative animate-fade-in-up">
         {/* --- TITLE --- */}
         <div className="text-center mb-6">
           <h1 className="text-2xl font-bold text-gray-800">
             {isEmailMode ? "Đăng nhập bằng Email" : "Đăng nhập"}
           </h1>
           <p className="text-gray-500 text-sm mt-2 px-4">
-            Vui lòng đăng nhập để hưởng những đặc quyền dành cho thành viên.
+            Xem đơn hàng, lưu địa chỉ và gửi đơn thuốc cho dược sĩ.
           </p>
-        </div>
-
-        {/* --- TIỆN ÍCH (ICON) --- */}
-        <div className="flex justify-between items-start text-center mb-8 gap-2">
-          <div className="flex-1 flex flex-col items-center">
-            <div className="w-10 h-10 bg-blue-50 rounded-full flex items-center justify-center text-blue-600 mb-2">
-              <span className="text-xl">🚚</span>
-            </div>
-            <p className="text-xs text-gray-600 font-medium">
-              Miễn phí vận chuyển
-            </p>
-          </div>
-          <div className="flex-1 flex flex-col items-center">
-            <div className="w-10 h-10 bg-blue-50 rounded-full flex items-center justify-center text-blue-600 mb-2">
-              <span className="text-xl">🥇</span>
-            </div>
-            <p className="text-xs text-gray-600 font-medium">
-              Số 1 thuốc kê đơn
-            </p>
-          </div>
-          <div className="flex-1 flex flex-col items-center">
-            <div className="w-10 h-10 bg-blue-50 rounded-full flex items-center justify-center text-blue-600 mb-2">
-              <span className="text-xl">⚡</span>
-            </div>
-            <p className="text-xs text-gray-600 font-medium">
-              Giao nhanh trong 1 giờ
-            </p>
-          </div>
         </div>
 
         {/* --- NỘI DUNG CHÍNH (SWITCH GIỮA SĐT VÀ EMAIL) --- */}
@@ -375,7 +325,7 @@ function LoginPageContent() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-blue-600 text-white font-bold py-3 rounded-full hover:bg-blue-700 transition shadow-lg disabled:bg-gray-400"
+              className="w-full bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-700 transition shadow-lg disabled:bg-gray-400"
             >
               {loading ? "Đang xử lý..." : "Đăng nhập"}
             </button>
@@ -407,7 +357,7 @@ function LoginPageContent() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-blue-600 text-white font-bold py-3 rounded-full hover:bg-blue-700 transition shadow-lg disabled:bg-gray-400"
+              className="w-full bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-700 transition shadow-lg disabled:bg-gray-400"
             >
               {loading ? "Đang lưu..." : "Lưu mã PIN"}
             </button>
@@ -430,7 +380,7 @@ function LoginPageContent() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-blue-600 text-white font-bold py-3 rounded-full hover:bg-blue-700 transition shadow-lg disabled:bg-gray-400"
+              className="w-full bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-700 transition shadow-lg disabled:bg-gray-400"
             >
               {loading ? "Đang đăng nhập..." : "Đăng nhập"}
             </button>
@@ -463,7 +413,7 @@ function LoginPageContent() {
           <form onSubmit={handlePhoneSubmit} className="space-y-4">
             {isForgotPin && (
               <p className="text-center text-sm font-medium text-blue-700">
-                Đặt lại mã PIN bằng OTP Twilio
+                Đặt lại mã PIN bằng mã OTP
               </p>
             )}
             <input
@@ -478,7 +428,7 @@ function LoginPageContent() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-blue-600 text-white font-bold py-3 rounded-full hover:bg-blue-700 transition shadow-lg disabled:bg-gray-400"
+              className="w-full bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-700 transition shadow-lg disabled:bg-gray-400"
             >
               {loading ? "Đang gửi..." : "Tiếp tục"}
             </button>
@@ -503,7 +453,7 @@ function LoginPageContent() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-blue-600 text-white font-bold py-3 rounded-full hover:bg-blue-700 transition shadow-lg disabled:bg-gray-400"
+              className="w-full bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-700 transition shadow-lg disabled:bg-gray-400"
             >
               {loading ? "Đang kiểm tra..." : "Xác nhận"}
             </button>
@@ -512,7 +462,8 @@ function LoginPageContent() {
 
         {/* THÔNG BÁO LỖI */}
         {message && (
-          <div className="mt-3 text-center text-sm text-red-600 bg-red-50 p-2 rounded">
+          <div role="status"
+            className="mt-3 rounded-xl bg-nen p-3 text-center text-sm font-semibold text-brand">
             {message}
           </div>
         )}

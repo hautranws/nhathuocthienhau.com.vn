@@ -1,7 +1,6 @@
 "use client";
 import React, { useEffect, useState, useRef } from "react";
 import { supabase } from "@/lib/supabaseClient";
-import Link from "next/link";
 import { Image as ImageIcon, ShoppingBag, X, Search } from "lucide-react"; // Import icon
 
 export default function AdminChatPage() {
@@ -137,8 +136,7 @@ export default function AdminChatPage() {
     <div className="h-screen bg-gray-100 flex flex-col font-sans">
       {/* HEADER */}
       <div className="bg-white border-b px-6 py-3 flex justify-between items-center shadow-sm z-10">
-        <h1 className="text-xl font-bold text-blue-800 flex items-center gap-2">💬 Trung Tâm Tin Nhắn</h1>
-        <Link href="/admin" className="text-sm text-gray-500 hover:text-blue-600">← Dashboard</Link>
+        <h1 className="text-xl font-bold text-gray-900 flex items-center gap-2">Trung Tâm Tin Nhắn</h1>
       </div>
 
       <div className="flex flex-1 overflow-hidden">

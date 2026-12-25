@@ -2,7 +2,10 @@ import React from "react";
 
 export default function ProductSpecs({ product }: { product: any }) {
   const dong: [string, React.ReactNode][] = [
-    ["Danh mục", [product.category, product.sub_category].filter(Boolean).join(", ")],
+    [
+      "Danh mục",
+      [product.category, product.sub_category].filter(Boolean).join(", "),
+    ],
     ["Thương hiệu", product.brand],
     ["Số đăng ký", product.registration_no],
     ["Dạng bào chế", product.dosage_form],
@@ -19,7 +22,7 @@ export default function ProductSpecs({ product }: { product: any }) {
       : null;
 
   return (
-    <section className="rounded-2xl bg-white p-4 md:p-6">
+    <section className="rounded-2xl bg-nen p-4 md:p-6">
       <h2 className="text-lg font-bold text-brand md:text-xl">
         Thông tin sản phẩm
       </h2>

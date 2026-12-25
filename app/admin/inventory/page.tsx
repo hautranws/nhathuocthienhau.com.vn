@@ -1,6 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
+import { anhSanPham } from "@/lib/san-pham";
 import Link from "next/link";
 // import Image from "next/image"; // [Gợi ý] Bạn nên bật dòng này nếu muốn dùng Image tối ưu sau này
 
@@ -43,7 +44,7 @@ export default function InventoryPage() {
     // 3. Lấy dữ liệu phân trang từ Supabase
     const { data, error } = await supabase
       .from("products")
-      .select("*")
+      .select("id, title, price, quantity")
       .order("id", { ascending: false })
       .range(from, to); // Chỉ lấy từ dòng 'from' đến 'to'
 
@@ -75,26 +76,6 @@ export default function InventoryPage() {
     }
   };
 
-  // Hàm xử lý ảnh an toàn - GIỮ NGUYÊN
-  const getProductImage = (imgData: any) => {
-    if (!imgData) return "/product-placeholder.svg";
-    if (Array.isArray(imgData)) {
-      return imgData[0] || "/product-placeholder.svg";
-    }
-    if (typeof imgData === "string") {
-      if (imgData.startsWith("[")) {
-        try {
-          const parsed = JSON.parse(imgData);
-          return Array.isArray(parsed) ? parsed[0] : imgData;
-        } catch (e) {
-          return "/product-placeholder.svg";
-        }
-      }
-      return imgData;
-    }
-    return "/product-placeholder.svg";
-  };
-
   // Lọc sản phẩm theo tên - GIỮ NGUYÊN (Tìm trong trang hiện tại)
   const filteredProducts = products.filter((p) =>
     (p.title || p.name || "").toLowerCase().includes(searchTerm.toLowerCase()),
@@ -104,18 +85,12 @@ export default function InventoryPage() {
   const totalPages = Math.ceil(totalProducts / ITEMS_PER_PAGE);
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6 font-sans">
+    <div className="bg-gray-50 p-6 font-sans">
       <div className="max-w-6xl mx-auto">
         {/* Header - GIỮ NGUYÊN */}
         <div className="flex justify-between items-center mb-6">
-          <Link
-            href="/admin"
-            className="text-blue-600 hover:underline flex items-center gap-2"
-          >
-            <span>🔙</span> Quay lại Dashboard
-          </Link>
-          <h1 className="text-3xl font-bold text-gray-800">
-            📦 Quản Lý Kho Hàng
+          <h1 className="text-2xl font-bold text-gray-800">
+            Giá và tồn kho
           </h1>
         </div>
 
@@ -131,7 +106,7 @@ export default function InventoryPage() {
         </div>
 
         {/* Bảng dữ liệu - GIỮ NGUYÊN CẤU TRÚC */}
-        <div className="bg-white rounded-lg shadow overflow-hidden border border-gray-200">
+        <div className="bg-white rounded-lg shadow overflow-x-auto border border-gray-200">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead className="bg-gray-100 text-gray-700 uppercase text-xs font-bold">
@@ -171,9 +146,7 @@ export default function InventoryPage() {
                       <td className="p-4">
                         <div className="w-12 h-12 border rounded bg-white flex items-center justify-center overflow-hidden relative">
                           <img
-                            src={getProductImage(
-                              product.img || product.image_url,
-                            )}
+                            src={anhSanPham(product.id)}
                             className="w-full h-full object-contain"
                             alt="sp"
                             loading="lazy"

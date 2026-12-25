@@ -1,224 +1,168 @@
 "use client";
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { formatPrice } from "@/lib/format-price";
+import { trangThaiDon } from "@/lib/trang-thai-don";
 
-import AdminHomepageManager from "@/components/admin/AdminHomepageManager";
+interface TongQuan {
+  choXuLy: number | null;
+  donThuoc: number | null;
+  hetHang: number | null;
+  dangGiam: number | null;
+  flash: number | null;
+  homNay: { don: number; tien: number };
+  tuan: { don: number; tien: number };
+  ganDay: {
+    id: number;
+    created_at: string;
+    customer_name: string;
+    final_price: number | null;
+    total_price: number;
+    payment_status: string;
+  }[];
+}
 
-export default function AdminDashboard() {
+export default function AdminTongQuan() {
+  const [d, setD] = useState<TongQuan | null>(null);
+  const [loi, setLoi] = useState("");
+
+  useEffect(() => {
+    fetch("/api/admin/tong-quan", { cache: "no-store" })
+      .then(async (r) => {
+        const kq = await r.json();
+        if (!r.ok) throw new Error(kq.error);
+        setD(kq);
+      })
+      .catch((e) => setLoi(e.message || "Chưa tải được số liệu."));
+  }, []);
+
+  const viec = [
+    {
+      so: d?.choXuLy,
+      ten: "đơn hàng chờ xử lý",
+      href: "/admin/orders",
+      gap: true,
+    },
+    {
+      so: d?.donThuoc,
+      ten: "đơn thuốc chờ tư vấn",
+      href: "/admin/don-thuoc",
+      gap: true,
+    },
+    {
+      so: d?.hetHang,
+      ten: "sản phẩm hết hàng",
+      href: "/admin/inventory",
+      gap: false,
+    },
+  ];
+
   return (
-    <div className="min-h-screen bg-gray-50 p-6 font-sans">
-      <div className="max-w-6xl mx-auto">
-        <h1 className="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-2">
-          <span>📊</span> Bảng Điều Khiển
-        </h1>
+    <div className="mx-auto max-w-5xl space-y-8 p-4 text-gray-900 md:p-8">
+      <h1 className="text-2xl font-bold">Tổng quan</h1>
+      {loi && (
+        <p className="rounded-lg bg-red-50 p-4 text-red-700">
+          {loi} Bạn thử tải lại trang.
+        </p>
+      )}
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-          {/* 1. Sản phẩm */}
-          <Link
-            href="/admin/products"
-            className="flex flex-col items-center justify-center p-6 bg-white rounded-2xl shadow-md border-2 border-transparent hover:border-blue-500 hover:shadow-xl transition cursor-pointer group"
-          >
-            <div className="text-5xl mb-3 group-hover:scale-110 transition">
-              📦
+      <section>
+        <h2 className="mb-3 text-lg font-bold">Việc cần làm</h2>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {viec.map((v) => (
+            <Link
+              key={v.href}
+              href={v.href}
+              className={`rounded-xl border p-5 transition-colors ${
+                v.gap && v.so
+                  ? "border-amber-300 bg-amber-50 hover:bg-amber-100"
+                  : "border-gray-200 bg-white hover:border-blue-300"
+              }`}
+            >
+              <span className="block text-3xl font-bold tabular-nums">
+                {v.so ?? "..."}
+              </span>
+              <span className="mt-1 block">{v.ten}</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className="grid gap-3 sm:grid-cols-3">
+        {[
+          ["Hôm nay", d?.homNay],
+          ["7 ngày qua", d?.tuan],
+        ].map(([ten, s]) => {
+          const x = s as TongQuan["homNay"] | undefined;
+          return (
+            <div
+              key={ten as string}
+              className="rounded-xl border border-gray-200 bg-white p-5"
+            >
+              <h2 className="text-gray-600">{ten as string}</h2>
+              <p className="mt-1 text-xl font-bold tabular-nums">
+                {x ? `${formatPrice(x.tien)}đ` : "..."}
+              </p>
+              <p className="text-gray-600">
+                {x ? `${x.don} đơn (không tính đơn hủy)` : ""}
+              </p>
             </div>
-            <h3 className="text-xl font-bold text-blue-800 text-center">
-              Danh sách SP
-            </h3>
-            <p className="text-gray-500 text-xs mt-1 text-center">
-              Quản lý & Chỉnh sửa
-            </p>
-          </Link>
+          );
+        })}
+        <Link
+          href="/admin/flash-sale"
+          className="rounded-xl border border-gray-200 bg-white p-5 hover:border-blue-300"
+        >
+          <h2 className="text-gray-600">Khuyến mãi</h2>
+          <p className="mt-1 text-xl font-bold tabular-nums">
+            {d ? `${d.dangGiam ?? 0} món giảm giá` : "..."}
+          </p>
+          <p className="text-gray-600">
+            {d ? `${d.flash ?? 0} món Flash Sale` : ""}
+          </p>
+        </Link>
+      </section>
 
-          {/* 1b. Thêm sản phẩm */}
-          <Link
-            href="/admin/add"
-            className="flex flex-col items-center justify-center p-6 bg-white rounded-2xl shadow-md border-2 border-transparent hover:border-yellow-500 hover:shadow-xl transition cursor-pointer group"
-          >
-            <div className="text-5xl mb-3 group-hover:scale-110 transition">
-              ➕
-            </div>
-            <h3 className="text-xl font-bold text-yellow-700 text-center">
-              Thêm sản phẩm
-            </h3>
-            <p className="text-gray-500 text-xs mt-1 text-center">
-              Tạo sản phẩm mới
-            </p>
-          </Link>
-
-          {/* 2. Kho hàng */}
-          <Link
-            href="/admin/inventory"
-            className="flex flex-col items-center justify-center p-6 bg-white rounded-2xl shadow-md border-2 border-transparent hover:border-green-500 hover:shadow-xl transition cursor-pointer group"
-          >
-            <div className="text-5xl mb-3 group-hover:scale-110 transition">
-              🏢
-            </div>
-            <h3 className="text-xl font-bold text-green-700 text-center">
-              Kho hàng
-            </h3>
-            <p className="text-gray-500 text-xs mt-1 text-center">
-              Cập nhật giá & Tồn kho
-            </p>
-          </Link>
-
-          {/* 3. Đơn hàng */}
+      <section>
+        <div className="mb-3 flex items-baseline justify-between">
+          <h2 className="text-lg font-bold">Đơn mới nhất</h2>
           <Link
             href="/admin/orders"
-            className="flex flex-col items-center justify-center p-6 bg-white rounded-2xl shadow-md border-2 border-transparent hover:border-orange-500 hover:shadow-xl transition cursor-pointer group"
+            className="font-semibold text-action hover:underline"
           >
-            <div className="text-5xl mb-3 group-hover:scale-110 transition">
-              🛒
-            </div>
-            <h3 className="text-xl font-bold text-orange-700 text-center">
-              Đơn hàng
-            </h3>
-            <p className="text-gray-500 text-xs mt-1 text-center">
-              Xử lý đơn khách đặt
-            </p>
-          </Link>
-
-          {/* 4. Mã giảm giá */}
-          <Link
-            href="/admin/coupons"
-            className="flex flex-col items-center justify-center p-6 bg-white rounded-2xl shadow-md border-2 border-transparent hover:border-purple-500 hover:shadow-xl transition cursor-pointer group"
-          >
-            <div className="text-5xl mb-3 group-hover:scale-110 transition">
-              🎫
-            </div>
-            <h3 className="text-xl font-bold text-purple-700 text-center">
-              Khuyến mãi
-            </h3>
-            <p className="text-gray-500 text-xs mt-1 text-center">
-              Quản lý mã Coupon
-            </p>
-          </Link>
-
-          {/* 5. Banner */}
-          <Link
-            href="/admin/banners"
-            className="flex flex-col items-center justify-center p-6 bg-white rounded-2xl shadow-md border-2 border-transparent hover:border-pink-500 hover:shadow-xl transition cursor-pointer group"
-          >
-            <div className="text-5xl mb-3 group-hover:scale-110 transition">
-              🖼️
-            </div>
-            <h3 className="text-xl font-bold text-pink-700 text-center">
-              Banner
-            </h3>
-            <p className="text-gray-500 text-xs mt-1 text-center">
-              Đổi ảnh bìa trang chủ
-            </p>
-          </Link>
-
-          {/* 6. Flash Sale */}
-          <Link
-            href="/admin/flash-sale"
-            className="flex flex-col items-center justify-center p-6 bg-white rounded-2xl shadow-md border-2 border-transparent hover:border-red-500 hover:shadow-xl transition cursor-pointer group"
-          >
-            <div className="text-5xl mb-3 group-hover:scale-110 transition">
-              ⚡
-            </div>
-            <h3 className="text-xl font-bold text-red-600 text-center">
-              Flash Sale
-            </h3>
-            <p className="text-gray-500 text-xs mt-1 text-center">
-              Sale chớp nhoáng
-            </p>
-          </Link>
-
-          {/* 7. Đồng bộ giá */}
-          <Link
-            href="/admin/sync-prices"
-            className="flex flex-col items-center justify-center p-6 bg-white rounded-2xl shadow-md border-2 border-transparent hover:border-cyan-500 hover:shadow-xl transition cursor-pointer group"
-          >
-            <div className="text-5xl mb-3 group-hover:scale-110 transition">
-              📊
-            </div>
-            <h3 className="text-xl font-bold text-cyan-700 text-center">
-              Đồng bộ giá
-            </h3>
-            <p className="text-gray-500 text-xs mt-1 text-center">
-              Cập nhật từ Excel Sapo
-            </p>
-          </Link>
-
-          {/* 8. Địa chỉ nhà thuốc */}
-          <Link
-            href="/admin/stores"
-            className="flex flex-col items-center justify-center p-6 bg-white rounded-2xl shadow-md border-2 border-transparent hover:border-teal-500 hover:shadow-xl transition cursor-pointer group"
-          >
-            <div className="text-5xl mb-3 group-hover:scale-110 transition">
-              📍
-            </div>
-            <h3 className="text-xl font-bold text-teal-700 text-center">
-              Chi nhánh
-            </h3>
-            <p className="text-gray-500 text-xs mt-1 text-center">
-              Địa chỉ & Bản đồ
-            </p>
-          </Link>
-
-          {/* 9. Quản lý SKU */}
-          <Link
-            href="/admin/manage-sku"
-            className="flex flex-col items-center justify-center p-6 bg-white rounded-2xl shadow-md border-2 border-transparent hover:border-indigo-500 hover:shadow-xl transition cursor-pointer group"
-          >
-            <div className="text-5xl mb-3 group-hover:scale-110 transition">
-              🏷️
-            </div>
-            <h3 className="text-xl font-bold text-indigo-700 text-center">
-              Quản lý SKU
-            </h3>
-            <p className="text-gray-500 text-xs mt-1 text-center">
-              Cập nhật SKU hàng loạt
-            </p>
-          </Link>
-
-          {/* 10. Sản phẩm bán chạy */}
-          <Link
-            href="/admin/best-sellers"
-            className="flex flex-col items-center justify-center p-6 bg-white rounded-2xl shadow-md border-2 border-transparent hover:border-orange-500 hover:shadow-xl transition cursor-pointer group"
-          >
-            <div className="text-5xl mb-3 group-hover:scale-110 transition">
-              🔥
-            </div>
-            <h3 className="text-xl font-bold text-orange-600 text-center">
-              Bán chạy
-            </h3>
-            <p className="text-gray-500 text-xs mt-1 text-center">
-              Quản lý sản phẩm nổi bật
-            </p>
-          </Link>
-
-          {/* 11. Sản phẩm gợi ý giỏ hàng */}
-          <Link
-            href="/admin/suggested-products"
-            className="flex flex-col items-center justify-center p-6 bg-white rounded-2xl shadow-md border-2 border-transparent hover:border-yellow-500 hover:shadow-xl transition cursor-pointer group"
-          >
-            <div className="text-5xl mb-3 group-hover:scale-110 transition">
-              🛍️
-            </div>
-            <h3 className="text-xl font-bold text-yellow-600 text-center">
-              SP Gợi ý
-            </h3>
-            <p className="text-gray-500 text-xs mt-1 text-center">
-              Hiện ở trang giỏ hàng
-            </p>
-          </Link>
-
-          {/* 12. Cập nhật khách hàng */}
-          <Link
-            href="/admin/customers"
-            className="flex flex-col items-center justify-center p-6 bg-white rounded-2xl shadow-md border-2 border-transparent hover:border-blue-500 hover:shadow-xl transition cursor-pointer group"
-          >
-            <div className="text-5xl mb-3 group-hover:scale-110 transition">👥</div>
-            <h3 className="text-xl font-bold text-blue-800 text-center">Cập nhật khách hàng</h3>
-            <p className="text-gray-500 text-xs mt-1 text-center">Nhập tên, SĐT và điểm từ Excel</p>
+            Xem tất cả
           </Link>
         </div>
-
-        {/* Quản lý sản phẩm trang chủ */}
-        <AdminHomepageManager />
-      </div>
+        <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white">
+          {(d?.ganDay || []).map((o) => {
+            const tt = trangThaiDon(o.payment_status);
+            return (
+              <li key={o.id}>
+                <Link
+                  href="/admin/orders"
+                  className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 hover:bg-gray-50"
+                >
+                  <b className="w-14">#{o.id}</b>
+                  <span className="min-w-0 flex-1 truncate">
+                    {o.customer_name}
+                  </span>
+                  <span
+                    className={`rounded-md px-2 py-0.5 text-sm font-semibold ${tt.mau}`}
+                  >
+                    {tt.ten}
+                  </span>
+                  <b className="tabular-nums">
+                    {formatPrice(o.final_price ?? o.total_price)}đ
+                  </b>
+                </Link>
+              </li>
+            );
+          })}
+          {d && d.ganDay.length === 0 && (
+            <li className="p-6 text-center text-gray-600">Chưa có đơn nào.</li>
+          )}
+        </ul>
+      </section>
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto";
+import { nguoiDungHienTai } from "@/lib/nguoi-dung";
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "../../../../lib/supabaseAdmin";
 import nodemailer from "nodemailer";
@@ -61,6 +63,10 @@ const ZALO_CONFIG = {
   templateId: process.env.ZALO_ZNS_TEMPLATE_ID ?? "",
 };
 
+// Khách nhập gì cũng chỉ hiện thành chữ trong email, không chạy được mã HTML
+const thoat = (chu: string) =>
+  chu.replace(/[&<>"']/g, (k) => `&#${k.charCodeAt(0)};`);
+
 export async function POST(req: Request) {
   try {
     const body = await req.json();
@@ -68,7 +74,6 @@ export async function POST(req: Request) {
     const {
       paymentMethod,
       couponCode,
-      userId: clientUserId,
       mapLocation,
     } = body;
     const submittedItems = body.items;
@@ -270,7 +275,8 @@ export async function POST(req: Request) {
 
     // --- BƯỚC 1: XỬ LÝ USER (GIỮ NGUYÊN) ---
 
-    let userId = clientUserId;
+    // Lấy từ phiên đăng nhập, không tin mã do trình duyệt gửi
+    let userId: string | null = (await nguoiDungHienTai())?.id ?? null;
     let isNewUser = false;
 
     if (!userId) {
@@ -280,7 +286,7 @@ export async function POST(req: Request) {
       }
       formattedPhone = formattedPhone.replace("+", "");
 
-      const randomPassword = Math.random().toString(36).slice(-8) + "Aa1@";
+      const randomPassword = randomBytes(18).toString("base64url") + "Aa1@";
 
       const { data: newUser, error: createError } =
         await supabaseAdmin.auth.admin.createUser({
@@ -384,11 +390,11 @@ export async function POST(req: Request) {
                 <h2 style="color: #2563eb; border-bottom: 2px solid #2563eb; padding-bottom: 10px;">📦 CÓ ĐƠN HÀNG MỚI!</h2>
                 
                 <p><b>Mã đơn hàng:</b> #${orderId}</p>
-                <p><b>Khách hàng:</b> ${name}</p>
-                <p><b>Điện thoại:</b> <a href="tel:${phone}" style="color: #d97706; font-weight: bold; text-decoration: none;">${phone}</a></p>
-                <p><b>Địa chỉ nhận hàng:</b> ${address}</p>
-                <p><b>Phương thức thanh toán:</b> ${paymentMethod}</p>
-                <p><b>Ghi chú của khách:</b> <i>${note || "Không có"}</i></p>
+                <p><b>Khách hàng:</b> ${thoat(name)}</p>
+                <p><b>Điện thoại:</b> <a href="tel:${thoat(phone)}" style="color: #d97706; font-weight: bold; text-decoration: none;">${thoat(phone)}</a></p>
+                <p><b>Địa chỉ nhận hàng:</b> ${thoat(address)}</p>
+                <p><b>Phương thức thanh toán:</b> ${thoat(String(paymentMethod))}</p>
+                <p><b>Ghi chú của khách:</b> <i>${thoat(note) || "Không có"}</i></p>
                 
                 <h3 style="background-color: #f3f4f6; padding: 10px; margin-top: 20px;">🛒 Chi tiết sản phẩm:</h3>
                 <ul style="line-height: 1.6;">${itemsHtml}</ul>

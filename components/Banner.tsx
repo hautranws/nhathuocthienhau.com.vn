@@ -24,7 +24,8 @@ function NoiDung({ banner, hien }: { banner: BannerTrangChu; hien: boolean }) {
   return (
     <div
       style={{ backgroundColor: banner.mau }}
-      className="flex h-full flex-col px-5 pb-9 pt-6 md:flex-row md:items-center md:gap-2 md:py-4 md:pl-16 md:pr-14">
+      className="flex h-full flex-col px-5 pb-9 pt-6 md:flex-row md:items-center md:gap-2 md:py-4 md:pl-16 md:pr-14"
+    >
       <div className={`md:w-[40%] ${hien ? "banner-vao" : ""}`}>
         <h2 className="text-balance text-2xl font-bold leading-tight text-brand lg:text-[2rem]">
           {banner.tieuDe}
@@ -36,7 +37,7 @@ function NoiDung({ banner, hien }: { banner: BannerTrangChu; hien: boolean }) {
         )}
         <Link
           href={banner.href}
-          className="mt-4 inline-block rounded-full bg-action px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-action-dark md:mt-6"
+          className="mt-4 inline-block rounded-xl bg-action px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-action-dark md:mt-6"
         >
           {banner.nut}
         </Link>
@@ -104,16 +105,16 @@ export default function Banner({
   const adminHopLe = uuTien.length > 0 ? uuTien : adminBanners;
 
   const slides: Slide[] = [
-    ...banners.map(
-      (banner): Slide => ({ loai: "code", key: banner.tieuDe, banner }),
-    ),
-    ...adminHopLe.map(
-      (b): Slide => ({
-        loai: "admin",
-        key: `admin-${b.id}`,
-        image_url: b.image_url,
-      }),
-    ),
+    ...banners.map((banner): Slide => ({
+      loai: "code",
+      key: banner.tieuDe,
+      banner,
+    })),
+    ...adminHopLe.map((b): Slide => ({
+      loai: "admin",
+      key: `admin-${b.id}`,
+      image_url: b.image_url,
+    })),
   ];
   const tong = slides.length;
   const hienTai = tong > 0 ? viTri % tong : 0;
@@ -148,7 +149,7 @@ export default function Banner({
         if (Math.abs(lech) > 40) chuyen(lech < 0 ? 1 : -1);
         setChamX(null);
       }}
-      className={`relative w-full overflow-hidden rounded-2xl bg-white ${
+      className={`relative w-full overflow-hidden rounded-3xl bg-white ${
         nho ? "h-[340px] md:h-[250px]" : "h-[370px] md:h-[360px]"
       }`}
     >
@@ -178,7 +179,7 @@ export default function Banner({
             type="button"
             onClick={() => chuyen(-1)}
             aria-label="Banner trước"
-            className="absolute left-3 top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-gray-200 bg-white text-brand hover:bg-gray-50 md:flex"
+            className="absolute left-3 top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white text-brand hover:bg-blue-50 md:flex"
           >
             <ChevronLeft size={20} aria-hidden />
           </button>
@@ -186,7 +187,7 @@ export default function Banner({
             type="button"
             onClick={() => chuyen(1)}
             aria-label="Banner tiếp theo"
-            className="absolute right-3 top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-gray-200 bg-white text-brand hover:bg-gray-50 md:flex"
+            className="absolute right-3 top-1/2 z-10 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white text-brand hover:bg-blue-50 md:flex"
           >
             <ChevronRight size={20} aria-hidden />
           </button>

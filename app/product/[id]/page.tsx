@@ -100,7 +100,7 @@ export default async function ProductDetail(props: {
         </p>
         <Link
           href="/"
-          className="mt-6 rounded-full bg-action px-6 py-3 font-semibold text-white hover:bg-action-dark"
+          className="mt-6 rounded-xl bg-action px-6 py-3 font-semibold text-white hover:bg-action-dark"
         >
           Về trang chủ
         </Link>
@@ -154,7 +154,7 @@ export default async function ProductDetail(props: {
         </ol>
       </nav>
 
-      <div className="grid gap-6 rounded-2xl bg-white p-4 md:grid-cols-[5fr_6fr] md:gap-10 md:p-6">
+      <div className="grid gap-6 md:grid-cols-[5fr_6fr] md:gap-10">
         <ProductGallery
           images={images}
           title={product.title}
@@ -221,7 +221,7 @@ export default async function ProductDetail(props: {
       </div>
 
       {laThuoc && thongTinThuoc.length > 0 && (
-        <section className="grid gap-6 rounded-2xl bg-white p-4 md:grid-cols-2 md:p-6">
+        <section className="grid gap-6 rounded-2xl bg-nen p-4 md:grid-cols-2 md:p-6">
           {thongTinThuoc.map((t) => (
             <div key={t.ten}>
               <h2 className="text-lg font-bold text-brand">{t.ten}</h2>
@@ -236,7 +236,7 @@ export default async function ProductDetail(props: {
       <ProductSpecs product={product} />
 
       {moTa && (
-        <section className="rounded-2xl bg-white p-4 md:p-6">
+        <section className="rounded-2xl bg-nen p-4 md:p-6">
           <h2 className="text-lg font-bold text-brand md:text-xl">
             Mô tả sản phẩm
           </h2>

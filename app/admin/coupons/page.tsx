@@ -34,12 +34,9 @@ export default function CouponsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6 font-sans">
+    <div className="bg-gray-50 p-6 font-sans">
       <div className="max-w-6xl mx-auto">
         <div className="flex justify-between items-center mb-6">
-          <Link href="/admin" className="text-blue-600 hover:underline flex items-center gap-2">
-            <span>🔙</span> Quay lại Dashboard
-          </Link>
           <div className="flex gap-4">
              <Link 
                 href="/admin/coupons/add" 
@@ -50,9 +47,9 @@ export default function CouponsPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-lg shadow-md overflow-hidden border border-gray-200">
+        <div className="bg-white rounded-lg shadow-md overflow-x-auto border border-gray-200">
             <div className="p-4 border-b bg-gray-50 flex justify-between items-center">
-                <h2 className="text-xl font-bold text-gray-800">🎫 Danh Sách Mã Giảm Giá</h2>
+                <h2 className="text-xl font-bold text-gray-800">Mã giảm giá</h2>
                 <span className="text-gray-500 text-sm">Tổng: {coupons.length} mã</span>
             </div>
 

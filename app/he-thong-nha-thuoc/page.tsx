@@ -129,11 +129,11 @@ export default function StoreSystemPage() {
   };
 
   return (
-    <div className="bg-gray-50 min-h-screen pb-10 relative">
-      <div className="bg-blue-800 text-white py-8">
+    <div className="min-h-screen pb-10 relative">
+      <div className="bg-nen text-brand py-7">
         <div className="container mx-auto px-4">
           <h1 className="text-2xl md:text-3xl font-bold mb-2">
-            Hệ thống nhà thuốc trên toàn quốc
+            Nhà thuốc Thiên Hậu gần bạn
           </h1>
           <p className="opacity-90">
             Thời gian hoạt động: 6:00 - 22:00 hàng ngày (Thay đổi tùy theo từng
@@ -166,7 +166,7 @@ export default function StoreSystemPage() {
                 <input
                   type="text"
                   placeholder="Tìm theo tên đường..."
-                  className="w-full pl-10 pr-4 py-2 border rounded-full focus:outline-none focus:border-blue-500 text-sm"
+                  className="w-full pl-10 pr-4 py-2 border rounded-xl focus:outline-none focus:border-blue-500 text-sm"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
@@ -323,13 +323,13 @@ export default function StoreSystemPage() {
                     <a
                       href={selectedStore.map_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(selectedStore.address)}`}
                       target="_blank"
-                      className="flex-1 bg-blue-700 hover:bg-blue-800 text-white font-bold py-2 rounded-full text-center transition flex items-center justify-center gap-2"
+                      className="flex-1 bg-blue-700 hover:bg-blue-800 text-white font-bold py-2 rounded-xl text-center transition flex items-center justify-center gap-2"
                     >
                       <MapPin size={18} /> Chỉ đường
                     </a>
                     <a
                       href={`tel:${selectedStore.phone}`}
-                      className="flex-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold py-2 rounded-full text-center transition flex items-center justify-center gap-2"
+                      className="flex-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold py-2 rounded-xl text-center transition flex items-center justify-center gap-2"
                     >
                       <Phone size={18} /> Gọi tư vấn
                     </a>
@@ -378,31 +378,6 @@ export default function StoreSystemPage() {
                 ))}
               </div>
 
-              <h3 className="font-bold text-gray-800 mb-4">
-                Hình ảnh nhận dạng hệ thống nhà thuốc Thiên Hậu:
-              </h3>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <img
-                  src="https://nhathuoclongchau.com.vn/estore-images/store/4862/1.jpg"
-                  className="rounded-lg h-32 w-full object-cover"
-                  alt="Store 1"
-                />
-                <img
-                  src="https://nhathuoclongchau.com.vn/estore-images/store/4862/2.jpg"
-                  className="rounded-lg h-32 w-full object-cover"
-                  alt="Store 2"
-                />
-                <img
-                  src="https://nhathuoclongchau.com.vn/estore-images/store/4862/3.jpg"
-                  className="rounded-lg h-32 w-full object-cover"
-                  alt="Store 3"
-                />
-                <img
-                  src="https://nhathuoclongchau.com.vn/estore-images/store/4862/4.jpg"
-                  className="rounded-lg h-32 w-full object-cover"
-                  alt="Store 4"
-                />
-              </div>
             </div>
           )}
         </div>
@@ -439,7 +414,7 @@ export default function StoreSystemPage() {
 
             <button
               onClick={() => setShowLocationPopup(false)}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-full transition"
+              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl transition"
             >
               Đã hiểu
             </button>

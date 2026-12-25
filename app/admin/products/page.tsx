@@ -1,6 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
+import { anhSanPham } from "@/lib/san-pham";
 import Link from "next/link";
 // import Image from "next/image"; // Bật dòng này nếu muốn dùng Image tối ưu
 
@@ -15,7 +16,6 @@ interface InventoryProduct {
 export default function ProductManagementPage() {
   const [products, setProducts] = useState<InventoryProduct[]>([]);
   const [loading, setLoading] = useState(true);
-  const [debugInfo, setDebugInfo] = useState<string>("");
   const [searchTerm, setSearchTerm] = useState("");
   const [searchInput, setSearchInput] = useState("");
   const [sortOrder, setSortOrder] = useState("default");
@@ -32,7 +32,6 @@ export default function ProductManagementPage() {
 
   const fetchProducts = async () => {
     setLoading(true);
-    setDebugInfo("Đang kết nối...");
 
     try {
       const normalizedSearch = searchTerm.trim();
@@ -45,7 +44,7 @@ export default function ProductManagementPage() {
       // Lấy dữ liệu và tổng số trên cùng một truy vấn để count không bị lệch.
       let query = supabase
         .from("products")
-          .select("*", { count: "exact" })
+          .select("id, sku, title, price", { count: "exact" })
         .order(sortOrder === "name-asc" ? "title" : "id", {
           ascending: sortOrder === "name-asc" ? true : false,
         })
@@ -60,24 +59,16 @@ export default function ProductManagementPage() {
           const { data, error, count } = await query;
 
       if (error) {
-        setDebugInfo(`❌ Lỗi: ${error.message}`);
       } else {
         setTotalProducts(count ?? data?.length ?? 0);
         if (!data || data.length === 0) {
-          setDebugInfo(
-            "✅ Kết nối tốt, nhưng chưa có sản phẩm nào ở trang này.",
-          );
           setProducts([]);
         } else {
-          setDebugInfo(
-            `✅ Đang hiển thị ${data.length} sản phẩm (Trang ${currentPage}).`,
-          );
           setProducts(data);
         }
       }
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Lỗi không xác định";
-      setDebugInfo(`❌ Lỗi nghiêm trọng: ${message}`);
     } finally {
       setLoading(false);
     }
@@ -92,49 +83,28 @@ export default function ProductManagementPage() {
         currentProducts.filter((product) => product.id !== id),
       );
       setTotalProducts((currentTotal) => Math.max(0, currentTotal - 1));
-      setDebugInfo(
-        `✅ Đã xóa sản phẩm. Đang ở trang ${currentPage}, không tải lại danh sách.`,
-      );
     }
   };
 
   // --- Hàm xử lý hiển thị ảnh đại diện (GIỮ NGUYÊN) ---
-  const getThumbnail = (imgData: string) => {
-    if (!imgData) return null;
-    try {
-      const parsed = JSON.parse(imgData);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed[0];
-      }
-      return imgData;
-    } catch {
-      return imgData;
-    }
-  };
   // ---------------------------------------------
 
   // Tính tổng số trang
   const totalPages = Math.max(1, Math.ceil(totalProducts / itemsPerPage));
 
   return (
-    <div className="min-h-screen bg-gray-100 p-8 font-sans">
+    <div className="bg-gray-50 p-8 font-sans">
       <div className="max-w-6xl mx-auto">
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-3xl font-bold text-blue-900">
-            📦 QUẢN LÝ KHO (Trang {currentPage})
+          <h1 className="text-2xl font-bold text-gray-900">
+            Danh sách sản phẩm
           </h1>
           <Link
-            href="/admin/products/add" // Lưu ý: Code cũ của bạn link là /admin/products/add
-            // Nếu bạn dùng /admin/add như ở Dashboard thì sửa lại cho khớp nhé
+            href="/admin/add"
             className="bg-green-600 text-white px-4 py-2 rounded font-bold hover:bg-green-700"
           >
             + Đăng sản phẩm mới
           </Link>
-        </div>
-
-        {/* Debug Info */}
-        <div className="bg-black text-green-400 p-4 rounded mb-4 font-mono text-sm">
-          Status: {debugInfo} | Tổng cộng: {totalProducts} sản phẩm
         </div>
 
         {/* Thanh tìm kiếm */}
@@ -206,7 +176,7 @@ export default function ProductManagementPage() {
           </label>
         </div>
 
-        <div className="bg-white rounded-xl shadow overflow-hidden">
+        <div className="bg-white rounded-xl shadow overflow-x-auto">
           <table className="w-full text-left">
             <thead className="bg-blue-50 text-blue-800 font-bold">
               <tr>
@@ -237,16 +207,12 @@ export default function ProductManagementPage() {
                       {p.sku || "N/A"}
                     </td>
                     <td className="p-4">
-                      {p.img ? (
-                        <img
-                          src={getThumbnail(p.img)}
+                      <img
+                          src={anhSanPham(p.id)}
                           alt=""
                           className="w-14 h-14 object-contain border rounded bg-white"
                           loading="lazy"
                         />
-                      ) : (
-                        "No Img"
-                      )}
                     </td>
                     <td
                       className="p-4 font-medium max-w-xs truncate"
@@ -329,9 +295,6 @@ export default function ProductManagementPage() {
         </div>
 
         <div className="mt-6">
-          <Link href="/admin" className="text-gray-500 hover:underline">
-            ← Quay về Dashboard
-          </Link>
         </div>
       </div>
     </div>

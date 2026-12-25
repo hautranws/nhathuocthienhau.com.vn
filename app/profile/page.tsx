@@ -1,6 +1,6 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import { getSafeSupabaseUser, supabase } from "@/lib/supabaseClient";
+import { getSafeSupabaseUser } from "@/lib/supabaseClient";
 import { User, Calendar, Phone, Edit3, X } from "lucide-react";
 
 export default function ProfilePage() {
@@ -36,16 +36,19 @@ export default function ProfilePage() {
     e.preventDefault();
     if (!user) return;
 
-    const { error } = await supabase.auth.updateUser({
-      data: {
+    const res = await fetch("/api/toi/ho-so", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
         full_name: formData.fullName,
         gender: formData.gender,
         dob: formData.dob,
-      }
+      }),
     });
 
-    if (error) {
-      alert("Lỗi cập nhật: " + error.message);
+    if (!res.ok) {
+      const kq = await res.json().catch(() => ({}));
+      alert(kq.error || "Chưa lưu được thông tin.");
     } else {
       alert("Cập nhật thành công!");
       setIsEditModalOpen(false);
@@ -56,7 +59,7 @@ export default function ProfilePage() {
   if (loading) return <div className="p-10 text-center">Đang tải...</div>;
 
   return (
-    <div className="bg-white rounded-xl shadow-sm p-6 md:p-8 min-h-[500px]">
+    <div className="bg-white rounded-xl shadow-sm p-6 md:p-8 min-h-[320px]">
       <h2 className="text-xl font-bold text-gray-800 border-b pb-4 mb-6">Thông tin cá nhân</h2>
 
       <div className="flex flex-col items-center mb-8">
@@ -64,7 +67,7 @@ export default function ProfilePage() {
           {formData.fullName ? formData.fullName.charAt(0).toUpperCase() : "U"}
         </div>
         
-        {/* Hiển thị thông tin dạng dòng (Giống Long Châu) */}
+        {/* Hiển thị thông tin dạng dòng  */}
         <div className="w-full max-w-lg space-y-6">
            <div className="flex justify-between items-center border-b border-gray-100 pb-3">
               <span className="text-gray-500 text-sm">Họ và tên</span>
@@ -91,7 +94,7 @@ export default function ProfilePage() {
 
         <button 
           onClick={() => setIsEditModalOpen(true)}
-          className="mt-8 bg-blue-100 text-blue-700 font-bold py-3 px-8 rounded-full hover:bg-blue-200 transition flex items-center gap-2"
+          className="mt-8 bg-blue-100 text-blue-700 font-bold py-3 px-8 rounded-xl hover:bg-blue-200 transition flex items-center gap-2"
         >
            <Edit3 size={18} />
            Chỉnh sửa thông tin
@@ -161,7 +164,7 @@ export default function ProfilePage() {
 
                  <button 
                     type="submit" 
-                    className="w-full bg-blue-600 text-white font-bold py-3 rounded-full hover:bg-blue-700 transition mt-4"
+                    className="w-full bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-700 transition mt-4"
                  >
                     Lưu thay đổi
                  </button>

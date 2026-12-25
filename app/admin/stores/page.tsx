@@ -75,9 +75,9 @@ export default function StoresManagementPage() {
   };
 
   return (
-    <div className="p-8 bg-gray-50 min-h-screen">
+    <div className="p-8 bg-gray-50">
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-blue-800">🏥 QUẢN LÝ HỆ THỐNG NHÀ THUỐC</h1>
+        <h1 className="text-2xl font-bold text-gray-900">Chi nhánh</h1>
         <Link href="/admin/stores/add" className="bg-green-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-green-700 shadow">
           + Thêm Nhà Thuốc Mới
         </Link>
@@ -87,7 +87,7 @@ export default function StoresManagementPage() {
         Nếu chưa lưu được tọa độ, hãy chạy phần <span className="font-bold">STORES COORDINATES</span> trong <span className="font-bold">SQL_ADMIN_SETUP.sql</span> để tạo cột <span className="font-bold">lat</span> và <span className="font-bold">lng</span> cho bảng stores.
       </div>
 
-      <div className="bg-white rounded-xl shadow border overflow-hidden">
+      <div className="bg-white rounded-xl shadow border overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead className="bg-blue-50 text-blue-800 uppercase text-xs font-bold">
             <tr>

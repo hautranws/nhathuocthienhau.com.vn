@@ -1,27 +1,10 @@
 import { createBrowserClient } from "@supabase/ssr";
 import type { User } from "@supabase/supabase-js";
-import {
-  decodeTwilioSession,
-  getTwilioUserFromSession,
-  TWILIO_SESSION_COOKIE,
-} from "./twilio-auth";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 
 export const supabase = createBrowserClient(supabaseUrl, supabaseKey);
-
-function readCookieValue(name: string) {
-  if (typeof document === "undefined") {
-    return null;
-  }
-
-  const cookie = document.cookie
-    .split("; ")
-    .find((entry) => entry.startsWith(`${name}=`));
-
-  return cookie ? cookie.slice(name.length + 1) : null;
-}
 
 const isRefreshTokenError = (error: unknown) => {
   const message = error instanceof Error ? error.message : String(error ?? "");
@@ -60,10 +43,6 @@ export async function safeSupabaseSignOut() {
     }
   }
 
-  if (typeof document !== "undefined") {
-    document.cookie = `${TWILIO_SESSION_COOKIE}=; path=/; max-age=0`;
-  }
-
   try {
     await fetch("/api/auth/twilio/logout", { method: "POST" });
   } catch {
@@ -83,15 +62,7 @@ export async function getSafeSupabaseUser(): Promise<User | null> {
       return result.user;
     }
   } catch {
-    // Continue with the browser cookie and Supabase session fallbacks.
-  }
-
-  const twilioSession = decodeTwilioSession(
-    readCookieValue(TWILIO_SESSION_COOKIE),
-  );
-
-  if (twilioSession) {
-    return getTwilioUserFromSession(twilioSession);
+    // Thử tiếp phiên đăng nhập bằng email của Supabase.
   }
 
   try {

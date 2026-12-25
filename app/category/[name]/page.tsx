@@ -264,10 +264,10 @@ export default async function CategoryPage(props: {
               <Link
                 href={m.href}
                 aria-current={m.chon ? "true" : undefined}
-                className={`block whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${
+                className={`block whitespace-nowrap rounded-xl border px-4 py-2 text-sm font-semibold transition-colors ${
                   m.chon
-                    ? "border-action bg-action text-white"
-                    : "border-transparent bg-white text-gray-800 hover:border-action hover:text-action"
+                    ? "border-green-600 bg-green-600 text-white"
+                    : "border-blue-100 bg-white text-brand hover:border-green-300 hover:text-green-600"
                 }`}
               >
                 {m.ten}

@@ -77,7 +77,7 @@ export default function Header() {
 
   return (
     <>
-      <div className="bg-[#0d3fb8] text-white">
+      <div className="bg-green-600 text-white">
         <div className="container mx-auto flex h-9 items-center justify-center gap-6 px-4 text-xs font-medium md:justify-between md:text-sm">
           <p>Freeship toàn quốc cho đơn từ 99K</p>
           <div className="hidden items-center gap-6 md:flex">
@@ -97,20 +97,20 @@ export default function Header() {
         </div>
       </div>
 
-      <header className="sticky top-0 z-50 bg-gradient-to-b from-[#0d3fb8] to-[#1550d8] text-white">
+      <header className="sticky top-0 z-50 border-b border-blue-100 bg-white text-gray-900">
         <div className="container mx-auto flex flex-wrap items-center gap-x-3 px-3 py-2.5 md:flex-nowrap md:gap-x-8 md:px-4 md:py-3">
           <button
             type="button"
             onClick={() => setMenuDiDong(true)}
             aria-label="Mở menu"
-            className="-ml-1 p-2 md:hidden"
+            className="-ml-1 p-2 text-brand md:hidden"
           >
             <Menu size={24} aria-hidden />
           </button>
 
           <Link href="/" className="shrink-0">
             <img
-              src="/trang-chu/logo-trang.webp"
+              src="/trang-chu/logo.webp"
               alt="Nhà Thuốc Thiên Hậu"
               width={700}
               height={198}
@@ -128,7 +128,7 @@ export default function Header() {
             ) : (
               <Link
                 href="/login"
-                className="flex items-center gap-2 rounded-full p-2 text-sm font-semibold hover:bg-white/15 md:px-4"
+                className="flex items-center gap-2 rounded-full p-2 text-sm font-semibold text-brand hover:bg-blue-50 md:px-4"
               >
                 <UserRound size={22} strokeWidth={1.75} aria-hidden />
                 <span className="sr-only md:not-sr-only">Đăng nhập</span>
@@ -136,8 +136,8 @@ export default function Header() {
             )}
             <Link
               href="/checkout"
-              className={`relative flex items-center gap-2 rounded-full p-2 text-sm font-semibold transition-colors md:bg-[#0a2a94] md:px-5 md:py-2.5 md:hover:bg-[#08217a] ${
-                cartHighlight ? "ring-2 ring-white" : ""
+              className={`relative flex items-center gap-2 rounded-xl p-2 text-sm font-semibold text-brand transition-colors md:border md:border-blue-200 md:px-5 md:py-2.5 md:hover:bg-blue-50 ${
+                cartHighlight ? "ring-2 ring-green-600" : ""
               }`}
             >
               <ShoppingCart size={22} strokeWidth={1.75} aria-hidden />
@@ -163,7 +163,7 @@ export default function Header() {
               placeholder="Tìm tên thuốc, sản phẩm"
               aria-label="Tìm sản phẩm"
               enterKeyHint="search"
-              className="h-11 w-full rounded-full bg-white pl-4 pr-12 text-base text-gray-900 outline-none focus:ring-2 focus:ring-[#ffc42e]"
+              className="h-11 w-full rounded-xl border border-blue-200 bg-white pl-4 pr-12 text-base text-gray-900 outline-none focus:border-action"
             />
             <button
               type="submit"
@@ -178,20 +178,20 @@ export default function Header() {
         {/* Thanh danh mục trên máy tính */}
         <nav
           aria-label="Danh mục sản phẩm"
-          className="relative hidden border-b border-gray-200 bg-white text-gray-900 md:block"
+          className="relative hidden bg-blue-500 text-white md:block"
           onMouseLeave={() => setMenuMo(null)}
           onKeyDown={(e) => {
             if (e.key === "Escape") setMenuMo(null);
           }}
         >
-          <ul className="container mx-auto flex gap-1 px-4">
+          <ul className="container mx-auto flex px-1">
             {NAV_ITEMS.map((item) => {
               const mo = menuMo === item.id;
               return (
                 <li key={item.id} onMouseEnter={() => setMenuMo(item.id)}>
                   <div
-                    className={`-ml-3 flex items-center border-b-2 ${
-                      mo ? "border-action text-action" : "border-transparent"
+                    className={`flex items-center transition-colors ${
+                      mo ? "bg-blue-700" : "hover:bg-blue-600"
                     }`}
                   >
                     <Link
@@ -212,7 +212,7 @@ export default function Header() {
                   </div>
 
                   {mo && (
-                    <div className="absolute inset-x-0 top-full border-t border-gray-100 bg-white shadow-lg">
+                    <div className="absolute inset-x-0 top-full bg-white text-gray-900 shadow-lg">
                       <div className="container mx-auto grid max-h-[70vh] grid-cols-3 gap-x-8 gap-y-6 overflow-y-auto px-4 py-6 lg:grid-cols-4">
                         {item.id === "THUOC" && (
                           <div>

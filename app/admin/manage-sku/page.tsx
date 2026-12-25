@@ -1,7 +1,6 @@
 "use client";
 import React, { useState, useRef, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
-import Link from "next/link";
 
 // --- TYPE MỚI ---
 interface ProductMissingSKU {
@@ -100,19 +99,13 @@ export default function ManageSkuPage() {
   const totalPages = Math.ceil(totalProducts / ITEMS_PER_PAGE);
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6 font-sans text-gray-800">
+    <div className="bg-gray-50 p-6 font-sans text-gray-800">
       <div className="max-w-6xl mx-auto space-y-6">
         {/* HEADER */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center bg-white p-6 rounded-xl shadow-sm border border-gray-100 gap-4">
           <div>
-            <Link
-              href="/admin"
-              className="text-sm text-blue-600 hover:underline mb-2 inline-block font-medium"
-            >
-              ← Quay lại Quản trị
-            </Link>
-            <h1 className="text-2xl font-bold text-blue-900 flex items-center gap-2">
-              🏷️ Cập Nhật SKU Trực Tiếp
+            <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+              Mã SKU
             </h1>
             <p className="text-sm text-gray-500 mt-1">
               Danh sách các sản phẩm đang bị <strong>trống mã SKU</strong>. Nhập

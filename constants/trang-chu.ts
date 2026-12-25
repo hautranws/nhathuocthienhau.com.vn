@@ -20,30 +20,35 @@ export const LINH_VUC: LinhVuc[] = [
   {
     id: "bo-nao",
     ten: "Bổ não, giấc ngủ",
+    moTa: "Viên uống hỗ trợ tuần hoàn não và giấc ngủ.",
     href: "/category/Thực phẩm chức năng?group=ThanKinh",
     sanPham: [31, 27, 1608, 1114, 1237, 1810, 32],
   },
   {
     id: "xuong-khop",
     ten: "Xương khớp, canxi",
+    moTa: "Canxi, glucosamin cho người đau mỏi, người lớn tuổi.",
     href: "/category/Thực phẩm chức năng?group=HoTro&sub=CoXuongKhop",
     sanPham: [797, 1139, 1814, 1137, 1148, 1136, 1828],
   },
   {
     id: "gan-tieu-hoa",
     ten: "Gan, tiêu hóa",
+    moTa: "Dành cho người hay uống rượu bia, đầy bụng, khó tiêu.",
     href: "/category/Thực phẩm chức năng?group=TieuHoa",
     sanPham: [826, 820, 1377, 1040, 40, 41, 1806, 1363],
   },
   {
     id: "de-khang",
     ten: "Tăng đề kháng, bồi bổ",
+    moTa: "Yến, sữa, viên sủi cho người mệt mỏi, mới ốm dậy.",
     href: "/category/Thực phẩm chức năng?group=TangCuong&sub=TangSucDeKhang",
     sanPham: [207, 217, 216, 214, 211, 219],
   },
   {
     id: "dep-da-noi-tiet",
     ten: "Đẹp da, tóc, nội tiết",
+    moTa: "Chăm da, tóc và cân bằng nội tiết từ bên trong.",
     href: "/category/Thực phẩm chức năng?group=LamDep",
     sanPham: [1776, 80, 97, 78, 1655, 88, 87],
   },
@@ -81,18 +86,20 @@ export const CHIEN_DICH = {
   dong1: "Chào",
   dong2: "2027",
   moTa: "Thực phẩm chức năng, dược mỹ phẩm",
-  khiChuaGiam: "Freeship toàn quốc đơn từ 99K",
+  khiChuaGiam:
+    "Mua thuốc, đồ bồi bổ cho cả nhà. Freeship toàn quốc đơn từ 99K.",
   nut: "Mua ngay",
 };
 
-// Khung xanh dưới banner. Chưa có Flash Sale thì hiện các món này;
-// có Flash Sale thì khung tự đổi thành "Flash Sale giá tốt" kèm đồng hồ đếm ngược.
+// Khối nổi bật dưới banner. Chưa có Flash Sale thì hiện các món này;
+// có Flash Sale thì khung tự đổi thành "Giá tốt trong giờ" kèm đồng hồ đếm ngược.
 export const KHUNG_NOI_BAT = {
-  tieuDe: "Chào 2027, sắm khỏe cả nhà",
+  tieuDe: "Sắm khỏe đón năm mới",
+  moTa: "Yến, canxi, vitamin và máy đo huyết áp cho cả nhà.",
   sanPham: [217, 1139, 31, 1814, 111, 207, 820, 1155, 219, 97],
 };
 
-// ===== THƯƠNG HIỆU YÊU THÍCH =====
+// ===== CÁC HÃNG CÓ TẠI NHÀ THUỐC =====
 // tuKhoa: chữ có trong tên sản phẩm của thương hiệu đó.
 // sanPham: mã sản phẩm lấy ảnh đại diện.
 export interface ThuongHieu {
@@ -131,7 +138,7 @@ export const BANNERS: BannerTrangChu[] = [
     nut: "Xem sản phẩm",
     href: "#xuong-khop",
     sanPham: [1139, 1814, 797],
-    mau: "#ffe9d6",
+    mau: "#e0edfd",
   },
   {
     tieuDe: "Ngủ ngon hơn, đầu óc minh mẫn",
@@ -139,7 +146,7 @@ export const BANNERS: BannerTrangChu[] = [
     nut: "Xem sản phẩm",
     href: "#bo-nao",
     sanPham: [1237, 27, 1114],
-    mau: "#e6e2ff",
+    mau: "#d8f3e8",
   },
   {
     tieuDe: "Chăm sóc gan và hệ tiêu hóa",
@@ -147,7 +154,7 @@ export const BANNERS: BannerTrangChu[] = [
     nut: "Xem sản phẩm",
     href: "#gan-tieu-hoa",
     sanPham: [820, 1377, 1040],
-    mau: "#dcf5e4",
+    mau: "#e0edfd",
   },
 ];
 
@@ -159,7 +166,7 @@ export const BANNERS_GIUA: BannerTrangChu[] = [
     nut: "Xem thiết bị",
     href: "#thiet-bi",
     sanPham: [111, 114],
-    mau: "#dcebff",
+    mau: "#d8f3e8",
   },
   {
     tieuDe: "Bổ sung sắt, kẽm, vitamin cho bé",
@@ -167,7 +174,7 @@ export const BANNERS_GIUA: BannerTrangChu[] = [
     nut: "Xem sản phẩm",
     href: "#me-va-be",
     sanPham: [46, 25],
-    mau: "#ffe3e6",
+    mau: "#fff3cf",
   },
   {
     tieuDe: "Đẹp da, chắc tóc từ bên trong",
@@ -175,7 +182,7 @@ export const BANNERS_GIUA: BannerTrangChu[] = [
     nut: "Xem sản phẩm",
     href: "#dep-da-noi-tiet",
     sanPham: [1776, 97],
-    mau: "#fff0cc",
+    mau: "#e0edfd",
   },
 ];
 

@@ -40,22 +40,6 @@ export function isAdminPhone(phone: string) {
   return normalizeVietnamPhone(phone).includes(ADMIN_PHONE_CORE);
 }
 
-export function encodeTwilioSession(session: TwilioLoginSession) {
-  return encodeURIComponent(JSON.stringify(session));
-}
-
-export function decodeTwilioSession(rawValue: string | null | undefined) {
-  if (!rawValue) {
-    return null;
-  }
-
-  try {
-    return JSON.parse(decodeURIComponent(rawValue)) as TwilioLoginSession;
-  } catch {
-    return null;
-  }
-}
-
 export function getTwilioUserFromSession(session: TwilioLoginSession): User {
   return {
     id: session.userId,

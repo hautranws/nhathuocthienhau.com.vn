@@ -1,12 +1,13 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
-import Link from "next/link";
+import { TRANG_THAI_DON, trangThaiDon } from "@/lib/trang-thai-don";
 
 export default function OrdersPage() {
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [expandedOrderId, setExpandedOrderId] = useState<number | null>(null);
+  const [loc, setLoc] = useState("all");
   const [orderItems, setOrderItems] = useState<any[]>([]);
 
   useEffect(() => {
@@ -39,13 +40,16 @@ export default function OrdersPage() {
   };
 
   const updateStatus = async (id: number, status: string) => {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("orders")
       .update({ payment_status: status })
-      .eq("id", id);
-    if (!error) {
-        setOrders(orders.map(o => o.id === id ? {...o, payment_status: status} : o));
+      .eq("id", id)
+      .select("id");
+    if (error || !data?.length) {
+      alert("Chưa đổi được trạng thái đơn, bạn thử lại nhé.");
+      return;
     }
+    setOrders(orders.map(o => o.id === id ? {...o, payment_status: status} : o));
   };
 
   const parseOrderMeta = (orderNote: string = "") => {
@@ -62,17 +66,39 @@ export default function OrdersPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6 font-sans">
+    <div className="bg-gray-50 p-6 font-sans">
       <div className="max-w-6xl mx-auto">
         <div className="flex justify-between items-center mb-6">
-          <Link href="/admin" className="text-blue-600 hover:underline">
-            ← Quay lại Dashboard
-          </Link>
-          <h1 className="text-3xl font-bold text-gray-800">🛒 Quản Lý Đơn Hàng</h1>
+          <h1 className="text-2xl font-bold text-gray-800">Đơn hàng</h1>
+        </div>
+
+        <div className="mb-4 flex flex-wrap gap-2">
+          {[{ id: "all", ten: "Tất cả" }, ...TRANG_THAI_DON].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              aria-pressed={loc === t.id}
+              onClick={() => setLoc(t.id)}
+              className={`rounded-lg px-4 py-2 text-sm font-semibold ${
+                loc === t.id
+                  ? "bg-green-600 text-white"
+                  : "border border-gray-300 bg-white hover:bg-gray-50"
+              }`}
+            >
+              {t.ten} (
+              {
+                orders.filter(
+                  (o) =>
+                    t.id === "all" || trangThaiDon(o.payment_status).id === t.id,
+                ).length
+              }
+              )
+            </button>
+          ))}
         </div>
 
         <div className="space-y-4">
-          {orders.map((order) => (
+          {orders.filter((o) => loc === "all" || trangThaiDon(o.payment_status).id === loc).map((order) => (
             <div key={order.id} className="bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
               {/* Header đơn hàng */}
               <div 
@@ -98,20 +124,19 @@ export default function OrdersPage() {
                   </div>
                   
                   <div>
-                     <select 
-                        onClick={(e) => e.stopPropagation()}
-                        value={order.payment_status || 'pending'}
-                        onChange={(e) => updateStatus(order.id, e.target.value)}
-                        className={`p-2 rounded text-sm font-bold border ${
-                            order.payment_status === 'paid' ? 'bg-green-100 text-green-700 border-green-200' :
-                            order.payment_status === 'failed' ? 'bg-red-100 text-red-700 border-red-200' :
-                            'bg-yellow-100 text-yellow-700 border-yellow-200'
-                        }`}
-                     >
-                        <option value="pending">Chờ thanh toán</option>
-                        <option value="paid">Đã thanh toán</option>
-                        <option value="failed">Hủy / Lỗi</option>
-                     </select>
+                    <select
+                      onClick={(e) => e.stopPropagation()}
+                      value={trangThaiDon(order.payment_status).id}
+                      onChange={(e) => updateStatus(order.id, e.target.value)}
+                      aria-label={`Trạng thái đơn #${order.id}`}
+                      className={`h-11 rounded-lg px-3 text-sm font-bold ${trangThaiDon(order.payment_status).mau}`}
+                    >
+                      {TRANG_THAI_DON.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.ten}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 </div>
               </div>

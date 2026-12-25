@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
-import Link from "next/link";
+import { anhSanPham } from "@/lib/san-pham";
 
 export default function SuggestedProductsAdminPage() {
   const [suggested, setSuggested] = useState<any[]>([]);
@@ -18,7 +18,7 @@ export default function SuggestedProductsAdminPage() {
     setLoading(true);
     const { data } = await supabase
       .from("products")
-      .select("id, title, price, img, sku")
+      .select("id, title, price, sku")
       .eq("is_suggested", true)
       .order("id", { ascending: false });
     setSuggested(data || []);
@@ -30,7 +30,7 @@ export default function SuggestedProductsAdminPage() {
     setSearching(true);
     const { data } = await supabase
       .from("products")
-      .select("id, title, price, img, sku, is_suggested")
+      .select("id, title, price, sku, is_suggested")
       .ilike("title", `%${searchInput.trim()}%`)
       .limit(20);
     setSearchResults(data || []);
@@ -51,27 +51,14 @@ export default function SuggestedProductsAdminPage() {
     fetchSuggested();
   };
 
-  const getThumbnail = (img: any) => {
-    if (!img) return null;
-    try {
-      if (img.startsWith("[")) {
-        const parsed = JSON.parse(img);
-        return Array.isArray(parsed) ? parsed[0] : img;
-      }
-      return img;
-    } catch { return img; }
-  };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6 font-sans">
+    <div className="bg-gray-50 p-6 font-sans">
       <div className="max-w-5xl mx-auto space-y-6">
         {/* Header */}
         <div>
-          <Link href="/admin" className="text-sm text-blue-600 hover:underline">
-            ← Quay lại Dashboard
-          </Link>
-          <h1 className="text-2xl font-bold text-orange-600 mt-1 flex items-center gap-2">
-            🛍️ Quản lý Sản Phẩm Gợi Ý (Giỏ Hàng)
+          <h1 className="text-2xl font-bold text-gray-900 mt-1 flex items-center gap-2">
+            Gợi ý ở giỏ hàng
           </h1>
           <p className="text-sm text-gray-500 mt-1">
             Hiển thị tại trang thanh toán — Đang có <strong>{suggested.length}</strong> sản phẩm (tối đa 10)
@@ -100,7 +87,7 @@ export default function SuggestedProductsAdminPage() {
           </div>
 
           {searchResults.length > 0 && (
-            <div className="border border-gray-100 rounded-lg overflow-hidden">
+            <div className="border border-gray-100 rounded-lg overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="bg-gray-50 text-gray-600 font-bold text-xs uppercase">
                   <tr>
@@ -115,11 +102,7 @@ export default function SuggestedProductsAdminPage() {
                   {searchResults.map((p) => (
                     <tr key={p.id} className="hover:bg-gray-50">
                       <td className="p-3">
-                        {getThumbnail(p.img) ? (
-                          <img src={getThumbnail(p.img)} className="w-10 h-10 object-contain border rounded bg-white" loading="lazy" alt="" />
-                        ) : (
-                          <div className="w-10 h-10 bg-gray-100 rounded" />
-                        )}
+                        <img src={anhSanPham(p.id)} className="w-10 h-10 object-contain border rounded bg-white" loading="lazy" alt="" />
                       </td>
                       <td className="p-3 font-medium text-gray-800 max-w-xs">
                         <div className="line-clamp-2">{p.title}</div>
@@ -155,7 +138,7 @@ export default function SuggestedProductsAdminPage() {
         </div>
 
         {/* Danh sách hiện tại */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-x-auto">
           <div className="p-5 border-b border-gray-100">
             <h2 className="font-bold text-gray-700">🛍️ Đang gợi ý tại giỏ hàng ({suggested.length}/10 sản phẩm)</h2>
           </div>
@@ -179,11 +162,7 @@ export default function SuggestedProductsAdminPage() {
                   <tr key={p.id} className="hover:bg-orange-50 transition">
                     <td className="p-4 text-gray-400 text-center font-mono text-xs">{idx + 1}</td>
                     <td className="p-4">
-                      {getThumbnail(p.img) ? (
-                        <img src={getThumbnail(p.img)} className="w-10 h-10 object-contain border rounded bg-white" loading="lazy" alt="" />
-                      ) : (
-                        <div className="w-10 h-10 bg-gray-100 rounded" />
-                      )}
+                      <img src={anhSanPham(p.id)} className="w-10 h-10 object-contain border rounded bg-white" loading="lazy" alt="" />
                     </td>
                     <td className="p-4 font-medium text-gray-800">
                       <div className="line-clamp-2">{p.title}</div>
