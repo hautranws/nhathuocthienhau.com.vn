@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { getSafeSupabaseUser, supabase } from "@/lib/supabaseClient";
 import { useRouter } from "next/navigation";
-import { Paperclip, X } from "lucide-react";
+import { MessageCircle, Paperclip, X } from "lucide-react";
 
 export default function LiveChat() {
   const router = useRouter();
@@ -12,17 +12,6 @@ export default function LiveChat() {
   const [chatHistory, setChatHistory] = useState<any[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const [uploading, setUploading] = useState(false);
-
-  // --- MỚI: STATE CHO BONG BÓNG CHAT ---
-  const [currentBubbleMsg, setCurrentBubbleMsg] = useState(0);
-  const [isBubbleVisible, setIsBubbleVisible] = useState(true);
-
-  const bubbleMessages = [
-    "💊 Tư vấn thuốc cắt liều: Ho, sổ mũi, đau cơ...",
-    "🏥 Cần tư vấn sức khỏe miễn phí?",
-    "🔎 Tìm thuốc đặc biệt không thấy trên web?",
-    "⚡ Giao hàng hỏa tốc trong 2h",
-  ];
 
   // --- 1. KIỂM TRA ĐĂNG NHẬP (GIỮ NGUYÊN) ---
   useEffect(() => {
@@ -47,27 +36,6 @@ export default function LiveChat() {
       authListener.subscription.unsubscribe();
     };
   }, []);
-
-  // --- MỚI: HIỆU ỨNG CHẠY CHỮ BONG BÓNG ---
-  useEffect(() => {
-    // Chỉ chạy khi chat đang đóng
-    if (!isOpen) {
-      let timeout: NodeJS.Timeout;
-
-      const interval = setInterval(() => {
-        setIsBubbleVisible(false); // Ẩn câu cũ
-        timeout = setTimeout(() => {
-          setCurrentBubbleMsg((prev) => (prev + 1) % bubbleMessages.length);
-          setIsBubbleVisible(true); // Hiện câu mới
-        }, 500);
-      }, 4000); // Đổi câu mỗi 4 giây
-
-      return () => {
-        clearInterval(interval);
-        clearTimeout(timeout);
-      };
-    }
-  }, [isOpen]);
 
   // --- 2. HÀM MỞ CHAT (GIỮ NGUYÊN) ---
   const handleOpenChat = () => {
@@ -215,7 +183,7 @@ export default function LiveChat() {
   };
 
   return (
-    <div className="fixed bottom-6 right-6 z-[9999] flex flex-col items-end gap-3 font-sans">
+    <div className="fixed bottom-20 right-3 z-40 flex flex-col items-end gap-3 md:bottom-6 md:right-6">
       {/* --- PHẦN CỬA SỔ CHAT (GIỮ NGUYÊN) --- */}
       {isOpen && currentUser && (
         <div
@@ -366,60 +334,17 @@ export default function LiveChat() {
         </div>
       )}
 
-      {/* --- PHẦN NÚT CHAT THU NHỎ (CÓ BONG BÓNG MỚI) --- */}
+      {/* --- NÚT ZALO --- */}
       {!isOpen && (
-        <div className="relative flex flex-col items-end gap-2">
-          {/* 🔥 BONG BÓNG CHAT CHẠY CHỮ (MỚI THÊM) */}
-          <div
-            className={`bg-white text-gray-800 px-4 py-2 rounded-lg shadow-lg border border-blue-100 max-w-[280px] text-sm font-medium transition-all duration-500 transform origin-bottom-right relative mb-1 mr-1 flex items-center gap-3
-                ${isBubbleVisible ? "opacity-100 scale-100 translate-y-0" : "opacity-0 scale-90 translate-y-2"}
-                `}
-          >
-            <div className="w-8 h-8 shrink-0">
-              <img
-                src="https://img.icons8.com/color/48/zalo.png"
-                alt="Zalo"
-                className="w-full h-full object-contain"
-              />
-            </div>
-            <div>{bubbleMessages[currentBubbleMsg]}</div>
-            {/* Mũi tên trỏ xuống */}
-            <div className="absolute -bottom-1.5 right-6 w-3 h-3 bg-white transform rotate-45 border-r border-b border-blue-100"></div>
-            {/* Nút tắt bong bóng */}
-            <button
-              onClick={(e) => {
-                e.currentTarget.parentElement?.remove();
-              }}
-              className="absolute -top-2 -left-2 bg-gray-200 text-gray-500 rounded-full w-5 h-5 flex items-center justify-center text-xs hover:bg-red-500 hover:text-white shadow-sm"
-            >
-              ✕
-            </button>
-          </div>
-
-          {/* Nút tròn Zalo OA */}
-          <a
-            href="https://zalo.me/3788256104237241918"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group flex items-center justify-center w-16 h-16 bg-[#0068FF] rounded-full shadow-lg hover:scale-105 transition-all duration-300 hover:bg-[#0054cc] relative z-50 ring-4 ring-white animate-bounce-slow"
-          >
-            {/* Tooltip khi hover */}
-            <div className="absolute right-full mr-4 bg-white text-gray-800 px-4 py-2 rounded-xl shadow-lg border border-gray-100 whitespace-nowrap hidden group-hover:block transition-all animate-fade-in">
-              <p className="text-sm font-bold text-blue-600">
-                Chat Zalo với Dược sĩ
-              </p>
-              <div className="absolute top-1/2 -right-2 w-4 h-4 bg-white transform -translate-y-1/2 rotate-45 border-r border-t border-gray-100"></div>
-            </div>
-
-            {/* Icon Zalo Image */}
-            <img
-              src="https://img.icons8.com/color/48/zalo.png"
-              alt="Zalo"
-              className="w-10 h-10 relative z-10"
-            />
-            <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 bg-green-500 border-2 border-white rounded-full"></span>
-          </a>
-        </div>
+        <a
+          href="https://zalo.me/3788256104237241918"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex h-12 items-center gap-2 rounded-full bg-[#0068FF] px-3.5 text-sm font-semibold text-white shadow-lg transition-colors hover:bg-[#0054cc] md:px-5"
+        >
+          <MessageCircle size={22} aria-hidden />
+          <span className="sr-only md:not-sr-only">Chat Zalo</span>
+        </a>
       )}
     </div>
   );

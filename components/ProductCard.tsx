@@ -1,236 +1,160 @@
 "use client";
-import React from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import Image from "next/image"; // Thêm thư viện Image tối ưu của Next.js
 import { useCart } from "@/context/CartContext";
-import { formatPrice, parsePrice } from "@/lib/format-price";
+import { formatPrice } from "@/lib/format-price";
+import { anhSanPham, donViDangBan, phanTramGiam } from "@/lib/san-pham";
+import CoQuocGia from "@/components/CoQuocGia";
 
-interface ConversionUnit {
-  unit_name: string;
+export interface SanPhamThe {
+  id: number;
+  title: string;
   price: number | string;
-  quantity?: number | string;
-  old_price?: number | string;
-  sku?: string;
-  is_base?: boolean;
+  old_price?: number | string | null;
+  unit?: string | null;
+  specification?: string | null;
+  category?: string | null;
+  is_prescription?: boolean | null;
+  conversion_units?: unknown;
+  sku?: string | null;
+  is_out_of_stock?: boolean | null;
+  origin?: string | null;
+  is_flash_sale?: boolean | null;
+  flash_sale_price?: number | string | null;
+  flash_sale_start?: string | null;
+  flash_sale_end?: string | null;
 }
 
-interface ProductProps {
-  product: {
-    id: number;
-    title: string;
-    price: number | string;
-    img: string;
-    unit?: string;
-    specification?: string;
-    category?: string;
-    is_prescription?: boolean;
-    conversion_units?: string | ConversionUnit[];
-    sku?: string;
-    quantity?: number | string;
-    is_out_of_stock?: boolean;
-  };
-}
+const LINK_ZALO = "https://zalo.me/0988991837";
 
-const ProductCard: React.FC<ProductProps> = ({ product }) => {
+export default function ProductCard({ product }: { product: SanPhamThe }) {
   const { addToCart } = useCart();
-  const router = useRouter();
-  const isRx = product.category === "Thuốc" && product.is_prescription;
-  const isOutOfStock = product.is_out_of_stock === true;
+  const units = useMemo(() => donViDangBan(product), [product]);
+  const [chon, setChon] = useState(units.length - 1);
+  const donVi = units[chon] || units[0];
 
-  // --- LOGIC QUY ĐỔI ĐƠN VỊ ---
-  const [selectedUnit, setSelectedUnit] =
-    React.useState<ConversionUnit | null>(null);
-
-  const units = React.useMemo(() => {
-    const result = [
-      {
-        unit_name: product.unit || "Đơn vị",
-        price: product.price,
-        quantity: 1,
-        is_base: true,
-      },
-    ];
-
-    if (!product.conversion_units) return result;
-
-    try {
-      const parsed =
-        typeof product.conversion_units === "string"
-          ? JSON.parse(product.conversion_units)
-          : product.conversion_units;
-
-      if (Array.isArray(parsed)) {
-        const validConversions = parsed.filter(
-          (unit) =>
-            unit &&
-            typeof unit.unit_name === "string" &&
-            unit.unit_name.trim() &&
-            unit.price !== undefined &&
-            unit.price !== null &&
-            String(unit.price).trim(),
-        );
-        return [...result, ...validConversions];
-      }
-    } catch (e) {
-      console.error("Lỗi parse conversion_units:", e);
-    }
-
-    return result;
-  }, [product]);
-
-  // Khởi tạo unit mặc định (thường là đơn vị nhỏ nhất hoặc đơn vị đầu tiên)
-  React.useEffect(() => {
-    if (units.length > 0 && !selectedUnit) {
-      // Ưu tiên chọn đơn vị có giá thấp nhất (thường là 'Viên') hoặc đơn vị cuối cùng trong mảng nếu được sắp xếp
-      setSelectedUnit(units[units.length - 1]);
-    }
-  }, [units, selectedUnit]);
-
-  const currentPrice = selectedUnit ? selectedUnit.price : product.price;
-  const currentUnitName = selectedUnit ? selectedUnit.unit_name : product.unit;
-
-  const getThumbnail = (imgData: string) => {
-    if (!imgData) return "/product-placeholder.svg";
-    try {
-      const parsed = JSON.parse(imgData);
-      return Array.isArray(parsed) ? parsed[0] : imgData;
-    } catch {
-      return imgData;
-    }
-  };
+  const isRx = product.category === "Thuốc" && product.is_prescription === true;
+  const hetHang = product.is_out_of_stock === true;
+  const giamGia = phanTramGiam(donVi);
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 shadow-sm hover:shadow-lg transition-shadow duration-300 p-3 md:p-4 flex flex-col h-full relative group">
-      <Link href={`/product/${product.id}`} className="block mb-3">
-        <div className="w-full aspect-square relative flex items-center justify-center overflow-hidden rounded-lg cursor-pointer bg-white">
-          {isRx && (
-            <div className="absolute top-2 left-2 z-10">
-              <span className="bg-red-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded shadow-sm flex items-center gap-1">
-                Rx
-              </span>
-            </div>
-          )}
-          <Image
-            src={getThumbnail(product.img)}
-            alt={product.title}
-            fill
-            sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
-            unoptimized
-            className="scale-105 object-cover transition-transform duration-300 group-hover:scale-110"
-          />
-          {isOutOfStock && (
-            <div className="absolute inset-0 z-20 flex items-center justify-center bg-gray-700/60">
-              <span className="rounded-full bg-gray-900/85 px-3 py-1.5 text-xs font-bold text-white">
-                Hết hàng
-              </span>
-            </div>
-          )}
-        </div>
+    <article className="group relative flex h-full flex-col rounded-xl border border-gray-200 bg-white p-3 transition-shadow hover:shadow-md">
+      {giamGia > 0 && !isRx && (
+        <span className="absolute right-0 top-0 z-10 rounded-bl-xl rounded-tr-[11px] bg-gradient-to-r from-[#ff4d3d] to-[#d90429] px-2.5 py-1 text-xs font-bold text-white">
+          -{giamGia}%
+        </span>
+      )}
+      <CoQuocGia origin={product.origin} />
+      {isRx && (
+        <span className="absolute left-3 top-9 z-10 rounded bg-red-600 px-1.5 py-0.5 text-[11px] font-bold text-white">
+          Rx
+        </span>
+      )}
+
+      <Link
+        href={`/product/${product.id}`}
+        tabIndex={-1}
+        aria-hidden
+        className="relative block aspect-square"
+      >
+        <img
+          src={anhSanPham(product.id)}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className={`h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none ${
+            hetHang ? "opacity-50" : ""
+          }`}
+        />
+        {hetHang && (
+          <span className="absolute inset-x-0 bottom-2 mx-auto w-fit rounded-full bg-gray-800 px-3 py-1 text-xs font-semibold text-white">
+            Tạm hết hàng
+          </span>
+        )}
       </Link>
 
-      <Link href={`/product/${product.id}`} className="block mb-2">
-        <h3
-          className="text-gray-900 font-semibold text-[13px] md:text-sm leading-tight line-clamp-2 min-h-9 hover:text-blue-600 transition-colors cursor-pointer"
+      <h3 className="mt-3 text-sm font-semibold leading-5 text-gray-900">
+        <Link
+          href={`/product/${product.id}`}
           title={product.title}
+          className="line-clamp-2 min-h-10 hover:text-action"
         >
           {product.title}
-        </h3>
-      </Link>
+        </Link>
+      </h3>
 
-      <div className="flex flex-col gap-1 mb-3">
+      {/* Chừa sẵn chỗ để các thẻ cạnh nhau luôn thẳng hàng */}
+      <div className="mt-2 flex h-7 items-center gap-1 overflow-hidden">
+        {!isRx && units.length > 1 ? (
+          units.map((dv, i) => (
+            <button
+              key={`${dv.unit_name}-${i}`}
+              type="button"
+              aria-pressed={i === chon}
+              onClick={() => setChon(i)}
+              className={`h-7 min-w-0 truncate rounded-md border px-2 text-xs ${
+                i === chon
+                  ? "border-action bg-white font-semibold text-action"
+                  : "border-gray-200 bg-gray-50 text-gray-600 hover:border-gray-400"
+              }`}
+            >
+              {dv.unit_name}
+            </button>
+          ))
+        ) : (
+          <span className="truncate text-xs text-gray-500">
+            {product.specification}
+          </span>
+        )}
+      </div>
+
+      <div className="mb-3 mt-2">
         {isRx ? (
-          <span className="text-gray-500 text-sm">Cần tư vấn từ dược sĩ</span>
+          <p className="text-sm text-gray-600">Thuốc kê đơn, cần tư vấn</p>
         ) : (
           <>
-            {/* Chỉ hiện lựa chọn khi sản phẩm có đơn vị quy đổi hợp lệ */}
-            {units.length > 1 && (
-              <div className="flex flex-wrap gap-1 mb-2">
-                {units.map((u, idx) => (
-                  <button
-                    key={idx}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      setSelectedUnit(u);
-                    }}
-                    className={`px-2.5 py-1 text-[10px] font-medium rounded-md border transition-all ${
-                      selectedUnit?.unit_name === u.unit_name
-                        ? "border-blue-600 bg-blue-50 text-blue-600 shadow-sm"
-                        : "border-gray-200 bg-gray-50 text-gray-500 hover:border-blue-300"
-                    }`}
-                  >
-                    {u.unit_name}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            <div className="flex items-end gap-1">
-              <span className="text-blue-600 font-bold text-[17px] md:text-lg">
-                {formatPrice(currentPrice)}đ
+            <p className="truncate text-base font-bold leading-6 text-action">
+              {formatPrice(donVi.price)}đ
+              <span className="text-sm font-normal text-gray-500">
+                {" "}
+                / {donVi.unit_name}
               </span>
-              {currentUnitName && (
-                <span className="text-gray-500 text-[11px] mb-0.5">
-                  / {currentUnitName}
-                </span>
-              )}
-            </div>
+            </p>
+            {giamGia > 0 && (
+              <p className="text-xs text-gray-500 line-through">
+                {formatPrice(donVi.old_price)}đ
+              </p>
+            )}
           </>
         )}
       </div>
 
-      <div className="mb-4">
-        {product.specification ? (
-          <div className="bg-gray-100 text-gray-500 text-[10px] px-2 py-0.5 rounded-full border border-gray-200 inline-block font-medium">
-            {product.specification}
-          </div>
-        ) : (
-          <div className="h-5"></div>
-        )}
-      </div>
-
-      {isOutOfStock ? (
+      {hetHang || isRx ? (
         <a
-          href="https://zalo.me/0988991837"
+          href={LINK_ZALO}
           target="_blank"
           rel="noreferrer"
-          className="mt-auto w-full rounded-full border border-blue-200 bg-blue-50 py-2 text-center text-xs font-bold text-blue-700 transition-colors hover:bg-blue-100"
+          className="mt-auto rounded-full border border-action py-2 text-center text-sm font-semibold text-action hover:bg-blue-50"
         >
-          Tư vấn sản phẩm tương tự
-        </a>
-      ) : isRx ? (
-        <a
-          href="https://zalo.me/0988991837"
-          target="_blank"
-          rel="noreferrer"
-          className="mt-auto w-full bg-blue-50 text-blue-600 font-bold py-2 rounded-full hover:bg-blue-100 transition-colors text-xs text-center border border-blue-100"
-        >
-          Tư vấn ngay
+          Hỏi dược sĩ
         </a>
       ) : (
         <button
           type="button"
-          className="mt-auto w-full bg-blue-600 text-white font-bold py-2 rounded-full hover:bg-blue-700 transition-all text-xs shadow-md shadow-blue-100 active:scale-95"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            const cartProduct = {
-              ...product,
+          onClick={() =>
+            addToCart({
               id: product.id,
               title: product.title,
-              price: parsePrice(currentPrice) || parsePrice(product.price),
-              unit: currentUnitName,
-              sku: selectedUnit?.sku || product.sku,
-            };
-            addToCart(cartProduct);
-            router.push("/checkout");
-          }}
+              price: donVi.price,
+              unit: donVi.unit_name,
+              sku: donVi.sku,
+            })
+          }
+          className="mt-auto rounded-full bg-gradient-to-r from-[#2f74ea] to-[#1449c4] py-2 text-sm font-semibold text-white transition-[filter] hover:brightness-110"
         >
           Chọn mua
         </button>
       )}
-    </div>
+    </article>
   );
-};
-
-export default ProductCard;
+}

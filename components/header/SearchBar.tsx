@@ -1,8 +1,11 @@
 "use client";
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import { History, Search, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
+import { formatPrice, parsePrice } from "@/lib/format-price";
+import { anhSanPham } from "@/lib/san-pham";
 import { TOP_SEARCHES } from "./constants";
 import {
   buildSearchOrFilter,
@@ -61,7 +64,7 @@ export default function SearchBar() {
           supabase
             .from("products")
             .select(
-              "id, title, price, img, old_price, category, specification, is_prescription",
+              "id, title, price, old_price, category, specification, is_prescription",
             );
 
         const { data } = await buildSearchQuery()
@@ -93,44 +96,29 @@ export default function SearchBar() {
     if (e.key === "Enter") handleSearch();
   };
 
-  // --- MỚI: HÀM XỬ LÝ ẢNH THÔNG MINH ---
-  const getProductImage = (imgData: any) => {
-    if (!imgData) return null; // Không có ảnh
-    try {
-      // Nếu là chuỗi JSON mảng (Kiểu mới) -> Lấy ảnh đầu tiên
-      if (imgData.startsWith("[")) {
-        const parsed = JSON.parse(imgData);
-        return parsed[0];
-      }
-      // Nếu là link thường (Kiểu cũ) -> Trả về nguyên gốc
-      return imgData;
-    } catch {
-      return imgData;
-    }
-  };
-
   return (
     <div
       ref={searchContainerRef}
-      // 1. TĂNG ĐỘ RỘNG Ở ĐÂY: max-w-xl -> max-w-3xl
-      className="hidden md:block flex-1 max-w-3xl mx-4 relative"
+      className="relative mx-auto hidden max-w-2xl md:block"
     >
       <div className="relative w-full">
         <input
-          type="text"
-          placeholder="Tìm tên thuốc, bệnh lý..."
-          // 👇 ĐÃ THÊM: border border-black để tạo viền đen
-          className="w-full py-3 px-6 rounded-full text-black outline-none shadow-lg bg-white text-base border border-black"
+          type="search"
+          placeholder="Tìm tên thuốc, sản phẩm, công dụng"
+          aria-label="Tìm sản phẩm"
+          className="h-12 w-full rounded-full border border-transparent bg-white pl-5 pr-14 text-base text-gray-900 outline-none placeholder:text-gray-500 focus:border-[#ffc42e]"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           onKeyDown={handleKeyDown}
           onFocus={() => setShowSuggestions(true)}
         />
         <button
+          type="button"
           onClick={handleSearch}
-          className="absolute right-1 top-1 bottom-1 bg-blue-800 px-6 rounded-full hover:bg-blue-900 transition flex items-center justify-center"
+          aria-label="Tìm"
+          className="absolute bottom-1 right-1 top-1 flex w-10 items-center justify-center rounded-full bg-action text-white transition-colors hover:bg-action-dark"
         >
-          🔍
+          <Search size={18} aria-hidden />
         </button>
       </div>
 
@@ -158,14 +146,15 @@ export default function SearchBar() {
                     className="flex items-center justify-between px-4 py-2 hover:bg-blue-50 cursor-pointer group"
                   >
                     <div className="flex items-center gap-3 text-gray-700">
-                      <span className="text-gray-400 text-lg">🕒</span>
+                      <History size={16} className="text-gray-400" aria-hidden />
                       <span>{term}</span>
                     </div>
                     <button
                       onClick={(e) => removeFromHistory(e, term)}
-                      className="text-gray-300 hover:text-red-500 px-2"
+                      aria-label={`Xóa ${term} khỏi lịch sử`}
+                      className="px-2 text-gray-400 hover:text-red-600"
                     >
-                      ✕
+                      <X size={16} aria-hidden />
                     </button>
                   </div>
                 ))}
@@ -205,8 +194,6 @@ export default function SearchBar() {
               </div>
               <div className="max-h-[400px] overflow-y-auto">
                 {suggestions.map((product) => {
-                  // Sử dụng hàm xử lý ảnh mới ở đây
-                  const displayImg = getProductImage(product.img);
                   const isRx =
                     product.category === "Thuốc" && product.is_prescription;
 
@@ -228,15 +215,11 @@ export default function SearchBar() {
                             </span>
                           </div>
                         )}
-                        {displayImg ? (
-                          <img
-                            src={displayImg}
-                            alt={product.title}
-                            className="w-full h-full object-contain p-1"
-                          />
-                        ) : (
-                          <span className="text-xl">📦</span>
-                        )}
+                        <img
+                          src={anhSanPham(product.id)}
+                          alt=""
+                          className="w-full h-full object-contain p-1"
+                        />
                       </div>
                       <div className="flex-1 min-w-0">
                         <h4 className="text-sm font-medium text-gray-800 group-hover:text-blue-700 truncate">
@@ -250,11 +233,12 @@ export default function SearchBar() {
                           ) : (
                             <>
                               <span className="text-blue-600 font-bold text-sm">
-                                {product.price?.toLocaleString("vi-VN")}đ
+                                {formatPrice(product.price)}đ
                               </span>
-                              {product.old_price && (
+                              {parsePrice(product.old_price) >
+                                parsePrice(product.price) && (
                                 <span className="text-gray-400 text-xs line-through">
-                                  {product.old_price.toLocaleString("vi-VN")}đ
+                                  {formatPrice(product.old_price)}đ
                                 </span>
                               )}
                             </>
@@ -269,35 +253,18 @@ export default function SearchBar() {
                 onClick={handleSearch}
                 className="block text-center py-2 text-sm text-blue-600 hover:bg-blue-50 hover:underline border-t cursor-pointer font-medium"
               >
-                Xem tất cả kết quả cho "{searchTerm}"
+                Xem tất cả kết quả cho &quot;{searchTerm}&quot;
               </div>
             </div>
           )}
 
           {searchTerm.length > 1 && suggestions.length === 0 && (
             <div className="p-4 text-center text-gray-500 italic">
-              Không tìm thấy sản phẩm nào khớp với "{searchTerm}"
+              Không tìm thấy sản phẩm nào khớp với &quot;{searchTerm}&quot;
             </div>
           )}
         </div>
       )}
-
-      {/* 👇 ĐÃ SỬA: Đổi màu chữ thành text-black và hover thành màu xanh */}
-      <div className="flex items-center gap-4 mt-3 overflow-x-auto whitespace-nowrap text-sm text-black font-medium hide-scrollbar">
-        {TOP_SEARCHES.map((tag, index) => (
-          <button
-            key={index}
-            onClick={() => {
-              setSearchTerm(tag);
-              addToHistory(tag);
-              setShowSuggestions(true);
-            }}
-            className="hover:underline hover:text-blue-700 transition-colors opacity-90 hover:opacity-100"
-          >
-            {tag}
-          </button>
-        ))}
-      </div>
     </div>
   );
 }

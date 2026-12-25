@@ -1,123 +1,183 @@
 "use client";
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import Link from "next/link";
+import { Check } from "lucide-react";
+import { parsePrice } from "@/lib/format-price";
+import { anhSanPham } from "@/lib/san-pham";
 
-// Định nghĩa kiểu dữ liệu
-type CartItem = {
+export type CartItem = {
+  key: string; // mã dòng = id + đơn vị (cùng sản phẩm nhưng khác Vỉ/Hộp là 2 dòng)
   id: number;
   title: string;
   price: number;
+  unit: string;
   quantity: number;
   img: string;
-  name?: string;
-  image_url?: string;
 };
 
 type CartContextType = {
   cart: CartItem[];
   addToCart: (product: any) => void;
-  removeFromCart: (id: number) => void;
-  updateQuantity: (id: number, newQuantity: number) => void; // <--- MỚI: Hàm chỉnh số lượng
+  removeFromCart: (key: string) => void;
+  updateQuantity: (key: string, newQuantity: number) => void;
+  dongBoGia: () => Promise<string[]>;
   totalItems: number;
   totalPrice: number;
   cartHighlight: boolean;
 };
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
+const taoMa = (id: number | string, unit: string) => `${id}::${unit}`;
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [cart, setCart] = useState<CartItem[]>([]);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [daDoc, setDaDoc] = useState(false);
   const [toastVisible, setToastVisible] = useState(false);
   const [cartHighlight, setCartHighlight] = useState(false);
+  const toastTimer = useRef<number | undefined>(undefined);
+  const highlightTimer = useRef<number | undefined>(undefined);
+  const cartRef = useRef<CartItem[]>([]);
 
-  // 1. Hồi phục giỏ hàng
   useEffect(() => {
-    const savedCart = localStorage.getItem("pharmaCart");
-    if (savedCart) {
-      try {
-        setCart(JSON.parse(savedCart));
-      } catch (e) {
-        console.error("Lỗi đọc giỏ hàng cũ", e);
-      }
-    }
-  }, []);
-
-  // 2. Lưu giỏ hàng
-  useEffect(() => {
-    localStorage.setItem("pharmaCart", JSON.stringify(cart));
+    cartRef.current = cart;
   }, [cart]);
 
-  // Helper: Lấy link ảnh sạch
-  const getCleanImage = (imgData: string) => {
+  // 1. Hồi phục giỏ hàng (kể cả giỏ lưu theo kiểu cũ, chưa có đơn vị)
+  useEffect(() => {
     try {
-      const parsed = JSON.parse(imgData);
-      return Array.isArray(parsed) ? parsed[0] : imgData;
-    } catch {
-      return imgData;
-    }
-  };
-
-  const showToast = (message: string) => {
-    setToastMessage(message);
-    setToastVisible(true);
-
-    window.clearTimeout((window as any).__cartToastTimer);
-    (window as any).__cartToastTimer = window.setTimeout(() => {
-      setToastVisible(false);
-    }, 2200);
-  };
-
-  // Hàm thêm vào giỏ
-  const addToCart = (product: any) => {
-    const quantityToAdd = Math.max(1, Number(product.quantity) || 1);
-    setCart((prev) => {
-      const existing = prev.find((item) => item.id === product.id);
-      if (existing) {
-        return prev.map((item) =>
-          item.id === product.id
-            ? { ...item, quantity: item.quantity + quantityToAdd }
-            : item,
+      const cu = JSON.parse(localStorage.getItem("pharmaCart") || "[]");
+      if (Array.isArray(cu)) {
+        setCart(
+          cu
+            .filter((i) => i && Number(i.id) > 0)
+            .map((i) => {
+              const unit = typeof i.unit === "string" ? i.unit : "";
+              return {
+                key: taoMa(i.id, unit),
+                id: Number(i.id),
+                title: i.title || "Sản phẩm",
+                price: parsePrice(i.price),
+                unit,
+                quantity: Math.max(1, Number(i.quantity) || 1),
+                img: anhSanPham(i.id),
+              };
+            }),
         );
       }
-      return [
-        ...prev,
-        {
-          id: product.id,
-          title: product.title || product.name || "Sản phẩm", // Lấy đúng tên
-          price: Number(product.price),
-          img: getCleanImage(product.img || product.image_url),
-          quantity: quantityToAdd,
-        },
-      ];
-    });
-    showToast("Đã thêm vào giỏ hàng");
+    } catch (e) {
+      console.error("Lỗi đọc giỏ hàng cũ", e);
+    }
+    setDaDoc(true);
+  }, []);
+
+  // 2. Lưu giỏ hàng (chỉ sau khi đã đọc xong, tránh ghi đè giỏ cũ bằng giỏ rỗng)
+  useEffect(() => {
+    if (!daDoc) return;
+    try {
+      localStorage.setItem("pharmaCart", JSON.stringify(cart));
+    } catch (e) {
+      console.error("Không lưu được giỏ hàng", e);
+    }
+  }, [cart, daDoc]);
+
+  const addToCart = useCallback((product: any) => {
+    const them = Math.max(1, Number(product.quantity) || 1);
+    const unit = String(product.unit || "").trim();
+    const key = taoMa(product.id, unit);
+    const price = parsePrice(product.price);
+
+    setCart((prev) =>
+      prev.some((i) => i.key === key)
+        ? prev.map((i) =>
+            i.key === key ? { ...i, price, quantity: i.quantity + them } : i,
+          )
+        : [
+            ...prev,
+            {
+              key,
+              id: Number(product.id),
+              title: product.title || product.name || "Sản phẩm",
+              price,
+              unit,
+              quantity: them,
+              img: anhSanPham(product.id),
+            },
+          ],
+    );
+
+    setToastVisible(true);
+    window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToastVisible(false), 3500);
 
     setCartHighlight(true);
-    window.clearTimeout((window as any).__cartHighlightTimer);
-    (window as any).__cartHighlightTimer = window.setTimeout(() => {
-      setCartHighlight(false);
-    }, 1200);
-  };
-
-  // --- MỚI: Hàm cập nhật số lượng ---
-  const updateQuantity = (id: number, newQuantity: number) => {
-    if (newQuantity < 1) return; // Không cho giảm dưới 1
-    setCart((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, quantity: newQuantity } : item,
-      ),
+    window.clearTimeout(highlightTimer.current);
+    highlightTimer.current = window.setTimeout(
+      () => setCartHighlight(false),
+      1200,
     );
-  };
+  }, []);
 
-  const removeFromCart = (id: number) => {
-    setCart((prev) => prev.filter((item) => item.id !== id));
-  };
+  const updateQuantity = useCallback((key: string, newQuantity: number) => {
+    if (newQuantity < 1) return;
+    setCart((prev) =>
+      prev.map((i) => (i.key === key ? { ...i, quantity: newQuantity } : i)),
+    );
+  }, []);
 
-  const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
-  const totalPrice = cart.reduce(
-    (sum, item) => sum + item.price * item.quantity,
-    0,
-  );
+  const removeFromCart = useCallback((key: string) => {
+    setCart((prev) => prev.filter((i) => i.key !== key));
+  }, []);
+
+  // Cập nhật giá mới nhất cho giỏ. Trả về các thông báo để hiện cho khách.
+  const dongBoGia = useCallback(async () => {
+    const hienTai = cartRef.current;
+    if (hienTai.length === 0) return [];
+    const ids = Array.from(new Set(hienTai.map((i) => i.id))).join(",");
+    const res = await fetch(`/api/gia?ids=${ids}`, { cache: "no-store" });
+    if (!res.ok) return [];
+    const { products } = await res.json();
+    const theoId = new Map<number, any>(products.map((p: any) => [p.id, p]));
+
+    const thongBao: string[] = [];
+    const moi = new Map<string, CartItem>();
+    for (const item of hienTai) {
+      const p = theoId.get(item.id);
+      if (!p || p.het_hang) {
+        thongBao.push(`${item.title} đã hết hàng nên được bỏ khỏi giỏ.`);
+        continue;
+      }
+      const gia =
+        p.gia.find((g: any) => g.unit === item.unit) ||
+        p.gia.find((g: any) => !item.unit && g.price === item.price) ||
+        p.gia[0];
+      if (gia.price !== item.price) {
+        thongBao.push(
+          `${item.title}: giá mới ${gia.price.toLocaleString("vi-VN")}đ/${gia.unit}.`,
+        );
+      }
+      const key = taoMa(item.id, gia.unit);
+      const trung = moi.get(key);
+      moi.set(key, {
+        ...item,
+        key,
+        unit: gia.unit,
+        price: gia.price,
+        quantity: item.quantity + (trung?.quantity || 0),
+      });
+    }
+    setCart(Array.from(moi.values()));
+    return thongBao;
+  }, []);
+
+  const totalItems = cart.reduce((sum, i) => sum + i.quantity, 0);
+  const totalPrice = cart.reduce((sum, i) => sum + i.price * i.quantity, 0);
 
   return (
     <CartContext.Provider
@@ -126,6 +186,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         addToCart,
         removeFromCart,
         updateQuantity,
+        dongBoGia,
         totalItems,
         totalPrice,
         cartHighlight,
@@ -134,24 +195,28 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       {children}
 
       <div
-        className={`pointer-events-none fixed bottom-4 left-1/2 z-[9999] w-[calc(100%-1.5rem)] max-w-sm -translate-x-1/2 transition-all duration-300 md:bottom-6 md:left-auto md:right-6 md:translate-x-0 ${
-          toastVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
+        role="status"
+        inert={!toastVisible}
+        className={`fixed inset-x-3 bottom-24 z-[9999] mx-auto max-w-sm transition-all duration-300 motion-reduce:transition-none md:inset-x-auto md:bottom-6 md:left-6 md:mx-0 ${
+          toastVisible
+            ? "translate-y-0 opacity-100"
+            : "pointer-events-none translate-y-4 opacity-0"
         }`}
-        aria-live="polite"
-        aria-atomic="true"
       >
-        <div className="pointer-events-auto rounded-2xl border border-emerald-200 bg-white/95 shadow-[0_18px_50px_rgba(15,23,42,0.18)] backdrop-blur px-4 py-3 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 text-lg shrink-0">
-            ✓
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-bold text-slate-900">
-              {toastMessage || "Đã thêm vào giỏ hàng"}
-            </p>
-            <p className="text-xs text-slate-500">
-              Mở giỏ hàng để xem và thanh toán.
-            </p>
-          </div>
+        <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-lg">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-green-600 text-white">
+            <Check size={18} aria-hidden />
+          </span>
+          <p className="flex-1 text-sm font-semibold text-gray-900">
+            {toastVisible ? "Đã thêm vào giỏ hàng" : ""}
+          </p>
+          <Link
+            href="/checkout"
+            onClick={() => setToastVisible(false)}
+            className="whitespace-nowrap text-sm font-semibold text-blue-700 hover:underline"
+          >
+            Xem giỏ hàng
+          </Link>
         </div>
       </div>
     </CartContext.Provider>

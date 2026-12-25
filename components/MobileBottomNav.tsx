@@ -2,50 +2,57 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { House, LayoutGrid, MessageCircle, ShoppingCart } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 
 const navItems = [
-  { href: "/", label: "Trang chủ", icon: "🏠" },
-  { href: "/search", label: "Tìm", icon: "🔍" },
-  { href: "/category/Thực phẩm chức năng", label: "Danh mục", icon: "📚" },
-  { href: "/checkout", label: "Giỏ hàng", icon: "🛒" },
+  { href: "/", label: "Trang chủ", icon: House },
+  {
+    href: "/category/Thực phẩm chức năng",
+    label: "Danh mục",
+    icon: LayoutGrid,
+  },
+  {
+    href: "https://zalo.me/3788256104237241918",
+    label: "Tư vấn",
+    icon: MessageCircle,
+  },
+  { href: "/checkout", label: "Giỏ hàng", icon: ShoppingCart },
 ];
 
 export default function MobileBottomNav() {
   const pathname = usePathname();
-  const { totalItems, cartHighlight } = useCart();
+  const { totalItems } = useCart();
 
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur border-t border-gray-200 shadow-[0_-8px_30px_rgba(15,23,42,0.08)] pb-[env(safe-area-inset-bottom)]">
+    <nav
+      aria-label="Điều hướng nhanh"
+      className="fixed inset-x-0 bottom-0 z-50 border-t border-gray-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
+    >
       <div className="grid grid-cols-4">
-        {navItems.map((item) => {
-          const active =
-            pathname === item.href || pathname?.startsWith(item.href + "/");
-          const isCart = item.href === "/checkout";
-
+        {navItems.map(({ href, label, icon: Icon }) => {
+          const ngoai = href.startsWith("http");
+          const active = !ngoai && decodeURI(pathname || "") === href;
           return (
             <Link
-              key={item.href}
-              href={item.href}
-              className={`relative flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-semibold transition-colors ${
-                active ? "text-blue-700" : "text-gray-500"
-              } ${
-                isCart && cartHighlight
-                  ? "ring-4 ring-red-500/80 ring-offset-2 ring-offset-white rounded-2xl"
-                  : ""
+              key={href}
+              href={href}
+              target={ngoai ? "_blank" : undefined}
+              rel={ngoai ? "noopener noreferrer" : undefined}
+              aria-current={active ? "page" : undefined}
+              className={`flex flex-col items-center gap-1 py-2.5 text-xs font-medium ${
+                active ? "text-action" : "text-gray-600"
               }`}
             >
-              <span
-                className={`inline-flex h-8 w-8 items-center justify-center rounded-full text-xl ${active ? "scale-110" : ""}`}
-              >
-                {item.icon}
+              <span className="relative">
+                <Icon size={22} strokeWidth={1.75} aria-hidden />
+                {href === "/checkout" && totalItems > 0 && (
+                  <span className="absolute -right-3 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[11px] font-bold text-white">
+                    {totalItems}
+                  </span>
+                )}
               </span>
-              <span>{item.label}</span>
-              {isCart && totalItems > 0 && (
-                <span className="absolute top-1.5 right-[26%] bg-red-600 text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center border-2 border-white">
-                  {totalItems}
-                </span>
-              )}
+              {label}
             </Link>
           );
         })}

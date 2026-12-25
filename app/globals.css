@@ -1,22 +1,27 @@
 @import "tailwindcss";
 
+/* Phông chữ tiêu đề chương trình khuyến mãi (Baloo 2, giấy phép OFL) */
+@font-face {
+  font-family: "Baloo Tet";
+  font-weight: 800;
+  font-display: swap;
+  src: url("/fonts/baloo-2-vietnamese-800-normal.woff2") format("woff2");
+  unicode-range:
+    U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1,
+    U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329,
+    U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: "Baloo Tet";
+  font-weight: 800;
+  font-display: swap;
+  src: url("/fonts/baloo-2-latin-800-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC;
+}
+
 :root {
   --background: #ffffff;
   --foreground: #171717;
-}
-
-@keyframes marquee {
-  0% {
-    transform: translateX(100%);
-  }
-  100% {
-    transform: translateX(-100%);
-  }
-}
-.animate-marquee {
-  display: inline-block;
-  animation: marquee 18s linear infinite;
-  white-space: nowrap;
 }
 
 @keyframes savings-pulse {
@@ -44,21 +49,24 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-brand: #12305f; /* xanh đậm: tiêu đề, đầu trang */
+  --color-action: #1a5fd0; /* xanh tươi: nút bấm, giá, liên kết */
+  --color-action-dark: #154ca8;
+  --color-surface: #f2f5fa; /* nền trang */
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* Viền mặc định màu xám nhạt (Tailwind 4 mặc định lấy màu chữ, nhìn thành đen) */
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--color-gray-200, #e5e7eb);
   }
 }
 
 body {
-  background: var(--background);
+  background: var(--color-surface);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
 }
 
 .checkout-field {
@@ -78,4 +86,166 @@ body {
   color: #4b5563 !important;
   opacity: 1 !important;
   -webkit-text-fill-color: #4b5563;
+}
+
+/* Hàng lướt ngang: ẩn thanh cuộn */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Banner: ảnh sản phẩm trượt nhẹ vào khi đổi banner */
+@keyframes banner-vao {
+  from {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.banner-vao {
+  animation: banner-vao 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Thanh tải trang mảnh ở mép trên */
+@keyframes thanh-tai {
+  0% {
+    transform: scaleX(0.05);
+  }
+  60% {
+    transform: scaleX(0.75);
+  }
+  100% {
+    transform: scaleX(0.92);
+  }
+}
+.thanh-tai {
+  transform-origin: left;
+  animation: thanh-tai 4s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .banner-vao,
+  .thanh-tai {
+    animation: none;
+  }
+}
+
+/* Mô tả sản phẩm soạn từ trang Admin */
+.mo-ta h1,
+.mo-ta h2,
+.mo-ta h3,
+.mo-ta h4 {
+  margin: 1.25rem 0 0.5rem;
+  font-weight: 700;
+  color: var(--color-brand);
+}
+.mo-ta p {
+  margin: 0.5rem 0;
+}
+.mo-ta ul,
+.mo-ta ol {
+  margin: 0.5rem 0;
+  padding-left: 1.25rem;
+}
+.mo-ta ul {
+  list-style: disc;
+}
+.mo-ta ol {
+  list-style: decimal;
+}
+.mo-ta img {
+  height: auto;
+  max-width: 100%;
+}
+.mo-ta table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.mo-ta td,
+.mo-ta th {
+  border: 1px solid #e5e7eb;
+  padding: 0.5rem;
+}
+
+/* ===== Khung chương trình lễ hội ===== */
+.chu-le-hoi {
+  font-family: "Baloo Tet", system-ui, sans-serif;
+  font-weight: 800;
+}
+/* Chữ nổi: mặt chữ chuyển màu, viền và bóng xanh đậm phía sau */
+.chu-noi {
+  position: relative;
+  display: inline-block;
+  color: #fff;
+}
+.chu-noi::before {
+  content: attr(data-chu);
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  -webkit-text-stroke: 0.13em #0a2380;
+  text-shadow: 0 0.06em 0 #0a2380, 0 0.1em 0.12em rgb(4 14 70 / 0.55);
+}
+.chu-noi > span {
+  position: relative;
+  z-index: 1;
+  background: linear-gradient(180deg, #fff 30%, #bfe0ff 85%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.chu-noi.vang > span {
+  background-image: linear-gradient(180deg, #fff3b0 15%, #ffc42e 60%, #ff9500);
+}
+/* Thẻ đỏ gắn trên mép khung */
+.the-do {
+  background: linear-gradient(180deg, #ff3b30, #d90429);
+  clip-path: polygon(0 0, 100% 0, 93% 100%, 7% 100%);
+}
+@keyframes nhip-nhang {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-8px);
+  }
+}
+.nhip-nhang {
+  animation: nhip-nhang 2.6s ease-in-out infinite alternate;
+}
+@keyframes anh-lap-lanh {
+  0%,
+  60% {
+    transform: translateX(-120%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-20deg);
+  }
+}
+.nut-sang {
+  position: relative;
+  overflow: hidden;
+}
+.nut-sang::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
+  animation: anh-lap-lanh 3.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nhip-nhang,
+  .nut-sang::after {
+    animation: none;
+  }
+  .nut-sang::after {
+    display: none;
+  }
 }

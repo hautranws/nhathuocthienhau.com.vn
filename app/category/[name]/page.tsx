@@ -1,7 +1,11 @@
 import React from "react";
 import { supabase } from "@/lib/supabaseClient";
 import Link from "next/link";
-import CategoryClient from "@/components/CategoryClient";
+import { ChevronRight } from "lucide-react";
+import ProductList from "@/components/ProductList";
+import type { SanPhamThe } from "@/components/ProductCard";
+import { COT_DANH_SACH } from "@/lib/san-pham";
+import { LINH_VUC } from "@/constants/trang-chu";
 
 export const revalidate = 60;
 
@@ -31,6 +35,11 @@ const DATA_BY_CATEGORY: Record<string, any> = {
   "Chăm sóc cá nhân": CSCN_DATA,
   "Thiết bị y tế": TBYT_DATA,
 };
+
+// Sản phẩm đẩy bán (constants/trang-chu.ts) được xếp lên đầu danh mục
+const THU_TU_DAY_BAN = new Map(
+  LINH_VUC.flatMap((l) => l.sanPham).map((id, i) => [id, i]),
+);
 
 export default async function CategoryPage(props: {
   params: Promise<{ name: string }>;
@@ -84,42 +93,52 @@ export default async function CategoryPage(props: {
     }
   }
 
-  // --- LOGIC CHUẨN BỊ DỮ LIỆU GRID ---
-  let gridItems: any[] = [];
-  let gridTitle = "";
-  let isSpecialGrid = false;
-  let isChildGrid = false;
+  // --- CÁC MỤC CON ĐỂ BẤM CHỌN ---
+  const goc = `/category/${params.name}`;
+  let mucCon: { ten: string; href: string; chon: boolean }[] = [];
+  const currentData = DATA_BY_CATEGORY[categoryName];
 
-  if (!groupKey) {
-    const currentData = DATA_BY_CATEGORY[categoryName];
-    if (currentData) {
-      const keys = Object.keys(currentData);
-      gridTitle = `Danh mục ${categoryName}`;
-
-      if (keys.length === 1 && currentData[keys[0]].items) {
-        gridItems = currentData[keys[0]].items;
-        isSpecialGrid = true;
-      } else {
-        gridItems = Object.entries(currentData).map(([key, value]: any) => ({
-          key: key,
-          title: value.title,
-          sticker: value.icon || "📦",
-          count: value.items ? value.items.length + " nhóm" : "Nhiều sản phẩm",
-        }));
-      }
+  if (!groupKey && currentData) {
+    const keys = Object.keys(currentData);
+    if (keys.length === 1 && currentData[keys[0]].items) {
+      mucCon = currentData[keys[0]].items.map((item: any) => ({
+        ten: item.title,
+        href: `${goc}?group=${keys[0]}&sub=${item.sub}`,
+        chon: false,
+      }));
+    } else {
+      mucCon = keys.map((key) => ({
+        ten: currentData[key].title,
+        href: `${goc}?group=${key}`,
+        chon: false,
+      }));
     }
-  } else if (subKey && childCategories.length > 0 && !childKey) {
-    gridItems = childCategories;
-    gridTitle = subTitle;
-    isChildGrid = true;
+  } else if (subKey && childCategories.length > 0) {
+    const cha = `${goc}?group=${groupKey}&sub=${subKey}`;
+    mucCon = [
+      { ten: "Tất cả", href: cha, chon: !childKey },
+      ...childCategories.map((c: any) => ({
+        ten: c.title,
+        href: `${cha}&child=${c.sub}`,
+        chon: c.sub === childKey,
+      })),
+    ];
+  } else if (subCategories.length > 0) {
+    const cha = `${goc}?group=${groupKey}`;
+    mucCon = [
+      { ten: "Tất cả", href: cha, chon: !subKey },
+      ...subCategories.map((item: any) => ({
+        ten: item.title,
+        href: `${cha}&sub=${item.sub}`,
+        chon: item.sub === subKey,
+      })),
+    ];
   }
 
   // --- LẤY DỮ LIỆU TỪ SUPABASE ---
   let supabaseQuery = supabase
     .from("products")
-    .select(
-      "*",
-    )
+    .select(COT_DANH_SACH)
     .eq("category", categoryName); // Dùng .eq thay vì .ilike %...% để tránh timeout
 
   // Nếu có childTitle (ưu tiên cao nhất)
@@ -139,33 +158,13 @@ export default async function CategoryPage(props: {
     supabaseQuery = supabaseQuery.or(orFilter);
   }
 
-  const { data: allProducts, error } = await supabaseQuery.limit(500);
+  const { data: allProducts, error } = await supabaseQuery.limit(1000);
 
   if (error) {
     console.error("Lỗi Supabase:", error.message);
   }
 
-  let finalProducts = allProducts || [];
-
-  // --- [QUAN TRỌNG] XỬ LÝ ẢNH TRƯỚC KHI LỌC ---
-  // Chuyển đổi chuỗi JSON ảnh thành link ảnh đơn giản
-  finalProducts = finalProducts.map((p) => {
-    let displayImage = p.img;
-    try {
-      // Nếu ảnh là chuỗi JSON mảng ["link1", "link2"] -> Lấy link1
-      if (p.img && p.img.startsWith("[")) {
-        const parsed = JSON.parse(p.img);
-        displayImage = parsed[0];
-      }
-    } catch (e) {
-      // Nếu lỗi parse (do là link thường) thì giữ nguyên
-    }
-    return {
-      ...p,
-      img: displayImage, // Cập nhật lại cột img
-    };
-  });
-  // ---------------------------------------------
+  let finalProducts = (allProducts || []) as any[];
 
   // BỘ LỌC DỮ LIỆU
   if (childTitle) {
@@ -206,178 +205,84 @@ export default async function CategoryPage(props: {
     });
   }
 
+  // Xếp: món đẩy bán, rồi các món khác, hết hàng để cuối
+  const hang = (p: any) =>
+    p.is_out_of_stock === true
+      ? 100000
+      : (THU_TU_DAY_BAN.get(Number(p.id)) ?? 10000);
+  finalProducts.sort((a, b) => hang(a) - hang(b));
+
   const pageTitle = childTitle || subTitle || groupTitle || categoryName;
+  const duongDan = [
+    { ten: categoryName, href: goc },
+    ...(groupTitle && groupTitle !== categoryName
+      ? [{ ten: groupTitle, href: `${goc}?group=${groupKey}` }]
+      : []),
+    ...(subTitle
+      ? [{ ten: subTitle, href: `${goc}?group=${groupKey}&sub=${subKey}` }]
+      : []),
+    ...(childTitle ? [{ ten: childTitle, href: "" }] : []),
+  ];
 
   return (
-    <div className="min-h-screen bg-gray-100 font-sans pb-10">
-      {/* BREADCRUMB */}
-      <div className="bg-white py-3 px-4 shadow-sm mb-4">
-        <div className="container mx-auto text-sm text-gray-500 flex items-center gap-2 flex-wrap">
-          <Link href="/" className="hover:text-blue-600">
-            Trang chủ
-          </Link>
-          <span>/</span>
-          <Link
-            href={`/category/${params.name}`}
-            className={`hover:text-blue-600 ${
-              !groupKey && !subKey ? "text-blue-700 font-bold" : ""
-            }`}
-          >
-            {categoryName}
-          </Link>
-          {groupTitle && (
-            <>
-              <span>/</span>
-              <Link
-                href={`/category/${params.name}?group=${groupKey}`}
-                className={`hover:text-blue-600 ${
-                  !subKey ? "text-blue-700 font-bold" : ""
-                }`}
-              >
-                {groupTitle}
-              </Link>
-            </>
-          )}
-          {subTitle && (
-            <>
-              <span>/</span>
-              <Link
-                href={
-                  childCategories.length > 0
-                    ? `/category/${params.name}?group=${groupKey}&sub=${subKey}`
-                    : "#"
-                }
-                className={`hover:text-blue-600 ${
-                  !childKey ? "text-blue-700 font-bold" : ""
-                }`}
-              >
-                {subTitle}
-              </Link>
-            </>
-          )}
-          {childTitle && (
-            <>
-              <span>/</span>
-              <span className="text-blue-700 font-bold">{childTitle}</span>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* GRID DANH MỤC */}
-      {gridItems.length > 0 && (
-        <div className="container mx-auto px-4 mb-8">
-          <h2 className="text-xl font-bold text-gray-800 mb-4 border-l-4 border-blue-600 pl-3">
-            {gridTitle}
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {gridItems.map((item: any, index: number) => {
-              let href = "";
-              if (isChildGrid) {
-                href = `/category/${params.name}?group=${groupKey}&sub=${subKey}&child=${item.sub}`;
-              } else if (isSpecialGrid) {
-                const parentKey = Object.keys(
-                  DATA_BY_CATEGORY[categoryName] || {},
-                )[0];
-                href = `/category/${params.name}?group=${parentKey}&sub=${item.sub}`;
-              } else {
-                href = `/category/${params.name}?group=${item.key}`;
-              }
-
-              return (
+    <main className="container mx-auto min-h-[70vh] px-3 pb-4 pt-4 md:px-4">
+      <nav aria-label="Đường dẫn" className="text-sm text-gray-600">
+        <ol className="flex flex-wrap items-center gap-1">
+          <li>
+            <Link href="/" className="hover:text-action hover:underline">
+              Trang chủ
+            </Link>
+          </li>
+          {duongDan.map((d, i) => (
+            <li key={d.ten} className="flex items-center gap-1">
+              <ChevronRight size={14} aria-hidden />
+              {i === duongDan.length - 1 ? (
+                <span aria-current="page" className="text-gray-900">
+                  {d.ten}
+                </span>
+              ) : (
                 <Link
-                  href={href}
-                  key={index}
-                  className="flex items-center p-4 bg-white rounded-xl shadow-sm border border-gray-100 hover:shadow-md hover:border-blue-300 transition-all cursor-pointer h-full group"
+                  href={d.href}
+                  className="hover:text-action hover:underline"
                 >
-                  <div className="w-12 h-12 flex items-center justify-center bg-blue-50 text-blue-600 rounded-full text-2xl mr-4 flex-shrink-0 group-hover:bg-blue-100 transition-colors">
-                    {item.sticker || "💊"}
-                  </div>
-                  <div className="flex-1">
-                    <h3 className="font-bold text-gray-800 text-sm md:text-base group-hover:text-blue-700">
-                      {item.title}
-                    </h3>
-                    <p className="text-xs text-gray-500 mt-1">
-                      {item.count || "Xem ngay"}
-                    </p>
-                  </div>
-                  <div className="text-gray-300 group-hover:text-blue-500">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      strokeWidth={2}
-                      stroke="currentColor"
-                      className="w-5 h-5"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M8.25 4.5l7.5 7.5-7.5 7.5"
-                      />
-                    </svg>
-                  </div>
+                  {d.ten}
                 </Link>
-              );
-            })}
-          </div>
-        </div>
-      )}
+              )}
+            </li>
+          ))}
+        </ol>
+      </nav>
 
-      {/* DANH SÁCH DANH MỤC CON (Nút bấm) */}
-      {subCategories.length > 0 && (
-        <div className="container mx-auto px-4 mb-6">
-          <div className="bg-white p-4 rounded-lg shadow-sm">
-            <h2 className="font-bold text-gray-800 mb-3 text-sm uppercase tracking-wide">
-              Danh mục {groupTitle}
-            </h2>
-            <div className="flex flex-wrap gap-3">
+      <h1 className="mt-3 text-2xl font-bold text-brand md:text-3xl">
+        {pageTitle}
+      </h1>
+
+      {mucCon.length > 0 && (
+        <ul className="no-scrollbar -mx-3 mt-4 flex gap-2 overflow-x-auto px-3 md:mx-0 md:flex-wrap md:px-0">
+          {mucCon.map((m) => (
+            <li key={m.href} className="shrink-0">
               <Link
-                href={`/category/${params.name}?group=${groupKey}`}
-                className={`px-4 py-2 rounded-full text-sm font-medium border transition ${
-                  !subKey
-                    ? "bg-blue-600 text-white border-blue-600 shadow-md"
-                    : "bg-gray-50 text-gray-700 border-gray-200 hover:border-blue-500 hover:text-blue-600"
+                href={m.href}
+                aria-current={m.chon ? "true" : undefined}
+                className={`block whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${
+                  m.chon
+                    ? "border-action bg-action text-white"
+                    : "border-transparent bg-white text-gray-800 hover:border-action hover:text-action"
                 }`}
               >
-                Tất cả
+                {m.ten}
               </Link>
-              {subCategories.map((item: any, idx: number) => {
-                const isActive = item.sub === subKey;
-                return (
-                  <Link
-                    key={idx}
-                    href={`/category/${params.name}?group=${groupKey}&sub=${item.sub}`}
-                    className={`px-4 py-2 rounded-full text-sm font-medium border transition ${
-                      isActive
-                        ? "bg-blue-600 text-white border-blue-600 shadow-md"
-                        : "bg-gray-50 text-gray-700 border-gray-200 hover:border-blue-500 hover:text-blue-600"
-                    }`}
-                  >
-                    {item.title}
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-        </div>
+            </li>
+          ))}
+        </ul>
       )}
 
-      {/* KHU VỰC HIỂN THỊ SẢN PHẨM */}
-      <div className="container mx-auto px-4">
-        {(!gridItems.length || childKey) && (
-          <div className="container mx-auto px-4">
-            <h2 className="text-xl font-bold text-gray-800 mb-4 border-l-4 border-green-500 pl-3">
-              {childTitle ? `Sản phẩm: ${childTitle}` : "Danh sách sản phẩm"}
-            </h2>
-            {/* Truyền finalProducts đã xử lý ảnh xuống Client */}
-            <CategoryClient
-              initialProducts={finalProducts}
-              categoryName={pageTitle}
-            />
-          </div>
-        )}
+      <div className="mt-6">
+        <ProductList
+          key={`${groupKey}-${subKey}-${childKey}`}
+          sanPham={finalProducts as SanPhamThe[]}
+        />
       </div>
-    </div>
+    </main>
   );
 }

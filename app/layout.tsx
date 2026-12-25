@@ -11,7 +11,7 @@ import LiveChat from "@/components/LiveChat";
 import PageLoader from "@/components/PageLoader";
 import PurchaseChannelBanner from "@/components/PurchaseChannelBanner";
 
-const inter = Inter({ subsets: ["latin"] });
+const inter = Inter({ subsets: ["latin", "vietnamese"] });
 
 export const metadata: Metadata = {
   metadataBase: new URL(
@@ -49,7 +49,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="vi">
-      <body className={inter.className} suppressHydrationWarning={true}>
+      <body
+        className={`${inter.className} bg-surface`}
+        suppressHydrationWarning={true}
+      >
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -69,16 +72,6 @@ export default function RootLayout({
             <PageLoader />
           </Suspense>
           <PurchaseChannelBanner />
-          {/* Thanh thông báo chạy chữ */}
-          <div className="w-full bg-[#0a6e3f] overflow-hidden py-1.5">
-            <span className="animate-marquee text-white text-sm font-medium">
-              🚚&nbsp; FREESHIP TOÀN QUỐC TẬN NHÀ CHO ĐƠN TỪ 99K
-              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;✨&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-              FREESHIP TOÀN QUỐC TẬN NHÀ CHO ĐƠN TỪ 99K
-              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;✨&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-              FREESHIP TOÀN QUỐC TẬN NHÀ CHO ĐƠN TỪ 99K
-            </span>
-          </div>
           <Header />
 
           <div className="pb-20 md:pb-0">{children}</div>

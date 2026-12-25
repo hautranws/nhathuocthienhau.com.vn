@@ -1,230 +1,166 @@
 "use client";
-import React, { useState, useEffect } from "react";
-import { supabase } from "@/lib/supabaseClient";
-import { useCachedData } from "@/lib/useCachedData";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { ChevronRight, Zap } from "lucide-react";
+import ProductRow from "@/components/ProductRow";
+import type { SanPhamThe } from "@/components/ProductCard";
 
-interface Product {
-  id: string | number;
-  title: string;
-  price: number;
-  flash_sale_price: number;
-  img: string;
-  category: string;
-  is_prescription: boolean;
-  flash_sale_start: string;
-  flash_sale_end: string;
+// Khung xanh nổi bật dưới banner.
+// Có sản phẩm flash sale (đặt ở Admin > Flash Sale): hiện giờ và đồng hồ đếm ngược.
+// Chưa có: hiện các sản phẩm gợi ý với giá bình thường.
+
+interface Dot {
+  id: string;
+  batDau: number;
+  ketThuc: number;
+  sanPham: SanPhamThe[];
 }
 
-export default function FlashSale() {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [timeLeft, setTimeLeft] = useState({
-    hours: 0,
-    minutes: 0,
-    seconds: 0,
+const MUI_GIO = "Asia/Ho_Chi_Minh";
+const gio = (t: number) =>
+  new Date(t).toLocaleTimeString("vi-VN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: MUI_GIO,
   });
-  const [endTime, setEndTime] = useState<number | null>(null);
+const ngay = (t: number) =>
+  new Date(t).toLocaleDateString("vi-VN", {
+    day: "2-digit",
+    month: "2-digit",
+    timeZone: MUI_GIO,
+  });
+const haiSo = (n: number) => String(n).padStart(2, "0");
 
-  // Sử dụng cache hook - 5 phút cache, giảm DB queries
-  const {
-    data: cachedProducts,
-    loading,
-    revalidate,
-  } = useCachedData(
-    async () => {
-      const { data, error } = await supabase
-        .from("products")
-        .select(
-          "id, title, price, flash_sale_price, img, category, is_prescription, flash_sale_start, flash_sale_end",
-        )
-        .eq("is_flash_sale", true)
-        .limit(20);
+export default function FlashSale({
+  flash,
+  goiY,
+  tieuDeGoiY,
+}: {
+  flash: SanPhamThe[];
+  goiY: SanPhamThe[];
+  tieuDeGoiY: string;
+}) {
+  // null khi máy chủ dựng trang, để đồng hồ không lệch giữa máy chủ và trình duyệt
+  const [luc, setLuc] = useState<number | null>(null);
+  const [chon, setChon] = useState<string | null>(null);
 
-      if (error) throw error;
-      return data || [];
-    },
-    "flash-sale-products",
-    5 * 60 * 1000, // 5 phút cache
-  );
-
-  // Filter và set products khi data ready
   useEffect(() => {
-    if (!cachedProducts) return;
+    setLuc(Date.now());
+    if (flash.length === 0) return;
+    const t = setInterval(() => setLuc(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [flash.length]);
 
-    const currentTime = new Date().getTime();
-    const activeProducts = (cachedProducts as Product[]).filter(
-      (p: Product) => {
-        if (!p.flash_sale_start || !p.flash_sale_end) return false;
-        const start = new Date(p.flash_sale_start).getTime();
-        const end = new Date(p.flash_sale_end).getTime();
-        return currentTime >= start && currentTime <= end;
-      },
-    );
-
-    setProducts(activeProducts.slice(0, 4));
-
-    if (activeProducts.length > 0) {
-      const firstProductEnd = new Date(
-        activeProducts[0].flash_sale_end,
-      ).getTime();
-      setEndTime(firstProductEnd);
+  // Gom các món cùng giờ thành một đợt
+  const cacDot = useMemo(() => {
+    const m = new Map<string, Dot>();
+    for (const p of flash) {
+      const batDau = new Date(p.flash_sale_start || "").getTime();
+      const ketThuc = new Date(p.flash_sale_end || "").getTime();
+      if (!(ketThuc > batDau)) continue;
+      const id = `${batDau}-${ketThuc}`;
+      if (!m.has(id)) m.set(id, { id, batDau, ketThuc, sanPham: [] });
+      m.get(id)!.sanPham.push(p);
     }
-  }, [cachedProducts]);
+    return [...m.values()].sort((a, b) => a.batDau - b.batDau);
+  }, [flash]);
 
-  // --- 2. ĐỒNG HỒ ĐẾM NGƯỢC ---
-  useEffect(() => {
-    if (!endTime) return;
+  const conHan = luc === null ? cacDot : cacDot.filter((d) => d.ketThuc > luc);
+  const dot = conHan.find((d) => d.id === chon) || conHan[0];
+  const dangChay = !!dot && luc !== null && luc >= dot.batDau;
+  const conLai =
+    dot && luc !== null
+      ? Math.max(
+          0,
+          Math.floor(((dangChay ? dot.ketThuc : dot.batDau) - luc) / 1000),
+        )
+      : null;
+  const sanPham = dot ? dot.sanPham : goiY;
 
-    const timer = setInterval(() => {
-      const now = new Date().getTime();
-      const distance = endTime - now;
-
-      if (distance < 0) {
-        clearInterval(timer);
-        setTimeLeft({ hours: 0, minutes: 0, seconds: 0 });
-        // Tùy chọn: Reload lại trang hoặc ẩn component khi hết giờ
-        setProducts([]);
-      } else {
-        const hours =
-          Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)) +
-          Math.floor(distance / (1000 * 60 * 60 * 24)) * 24; // Tính tổng giờ bao gồm cả ngày
-        const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
-        const seconds = Math.floor((distance % (1000 * 60)) / 1000);
-        setTimeLeft({ hours, minutes, seconds });
-      }
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, [endTime]);
-
-  const formatTime = (num: number) => num.toString().padStart(2, "0");
-
-  // Nếu không có sản phẩm nào đang chạy Flash Sale thì ẩn luôn khung
-  if (!loading && products.length === 0) return null;
+  if (sanPham.length === 0) return null;
+  const tieuDe = dot ? "Flash Sale giá tốt" : tieuDeGoiY;
 
   return (
-    <div className="bg-gradient-to-r from-orange-500 to-red-600 rounded-2xl p-3 md:p-6 mb-8 text-white shadow-xl font-sans relative overflow-hidden">
-      {/* Hiệu ứng tia sét trang trí */}
-      <div className="absolute top-0 right-0 -mr-10 -mt-10 w-32 h-32 bg-yellow-400 opacity-20 blur-2xl rounded-full"></div>
+    <section
+      id="noi-bat"
+      className="scroll-mt-44 overflow-hidden rounded-2xl bg-gradient-to-b from-[#0a2a94] to-[#1546d0]"
+    >
+      <div className="relative flex items-center justify-center gap-3 px-4 pb-2 pt-4 md:pb-3 md:pt-5">
+        {dot && (
+          <Zap
+            aria-hidden
+            className="h-8 w-8 fill-[#ffc42e] text-[#ffc42e] md:h-12 md:w-12"
+          />
+        )}
+        <h2 className="chu-le-hoi text-center text-[1.7rem] leading-tight md:text-5xl">
+          <span className="chu-noi" data-chu={tieuDe}>
+            <span>{tieuDe}</span>
+          </span>
+        </h2>
+      </div>
 
-      <div className="flex flex-col md:flex-row md:items-center justify-between mb-4 md:mb-6 gap-3 relative z-10">
-        <div className="flex items-center gap-3 md:gap-4">
-          <h2 className="text-xl md:text-3xl font-black italic uppercase tracking-tighter flex items-center gap-2">
-            <span className="text-3xl md:text-4xl animate-bounce">⚡</span>F
-            <span className="text-yellow-300">lash</span> Sale
-          </h2>
-
-          {/* Đồng hồ đếm ngược */}
-          <div className="flex items-center gap-1 text-red-600 font-bold text-xs md:text-base bg-white/20 p-1 rounded-lg backdrop-blur-sm">
-            <span className="text-white text-xs mr-1 uppercase font-semibold hidden md:block">
-              Kết thúc trong:
-            </span>
-            <span className="bg-white px-2 py-1 rounded shadow-sm min-w-[30px] text-center">
-              {formatTime(timeLeft.hours)}
-            </span>
-            <span className="text-white font-bold">:</span>
-            <span className="bg-white px-2 py-1 rounded shadow-sm min-w-[30px] text-center">
-              {formatTime(timeLeft.minutes)}
-            </span>
-            <span className="text-white font-bold">:</span>
-            <span className="bg-white px-2 py-1 rounded shadow-sm min-w-[30px] text-center">
-              {formatTime(timeLeft.seconds)}
-            </span>
+      <div className="m-2 mt-0 rounded-xl bg-[#eef6ff] p-3 md:m-3 md:mt-0">
+        {conHan.length > 1 && (
+          <div className="no-scrollbar -mx-3 -mt-3 mb-3 flex overflow-x-auto border-b border-blue-100">
+            {conHan.map((d) => {
+              const chay = luc !== null && luc >= d.batDau;
+              const dang = d.id === dot.id;
+              return (
+                <button
+                  key={d.id}
+                  type="button"
+                  aria-pressed={dang}
+                  onClick={() => setChon(d.id)}
+                  className={`flex-1 whitespace-nowrap border-b-[3px] px-5 py-2.5 text-center text-sm ${
+                    dang
+                      ? "border-red-600 bg-red-50 text-red-600"
+                      : "border-transparent text-gray-900"
+                  }`}
+                >
+                  <span className="block font-bold">
+                    {gio(d.batDau)} - {gio(d.ketThuc)}, {ngay(d.batDau)}
+                  </span>
+                  {chay ? "Đang diễn ra" : "Sắp diễn ra"}
+                </button>
+              );
+            })}
           </div>
-        </div>
-        <Link
-          href="/flash-sale"
-          className="text-white text-sm hover:underline font-bold hidden md:block bg-white/20 px-3 py-1 rounded-full transition hover:bg-white/30"
-        >
-          Xem tất cả &gt;
-        </Link>
-      </div>
+        )}
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-4 relative z-10">
-        {products.map((item) => {
-          const isRx = item.category === "Thuốc" && item.is_prescription;
-          const discountPercent =
-            item.price > 0
-              ? Math.round(
-                  ((item.price - item.flash_sale_price) / item.price) * 100,
-                )
-              : 0;
-
-          let displayImage = item.img;
-          try {
-            if (item.img && item.img.startsWith("[")) {
-              const parsed = JSON.parse(item.img);
-              displayImage = parsed[0];
-            }
-          } catch (e) {}
-
-          const idString = String(item.id);
-          const randomSold = (idString.charCodeAt(0) % 50) + 40;
-
-          return (
-            <Link
-              href={`/product/${item.id}`} // Link này dẫn đến trang chi tiết
-              key={item.id}
-              className="bg-white rounded-2xl p-2.5 md:p-3 text-gray-800 shadow-sm hover:shadow-2xl transition-all duration-300 cursor-pointer relative group block transform hover:-translate-y-1"
-            >
-              {isRx && (
-                <div className="absolute top-2 left-2 z-10">
-                  <span className="bg-red-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded shadow-sm">
-                    Rx
-                  </span>
-                </div>
-              )}
-              {discountPercent > 0 && !isRx && (
-                <div className="absolute top-0 right-0 bg-yellow-400 text-red-700 text-[10px] md:text-xs font-black px-2 py-1 rounded-bl-lg rounded-tr-lg z-10 shadow-sm">
-                  GIẢM {discountPercent}%
-                </div>
-              )}
-
-              <div className="w-full aspect-square flex items-center justify-center mb-3 overflow-hidden rounded-lg bg-white relative">
-                <img
-                  src={displayImage}
-                  alt={item.title}
-                  className="w-full h-full object-contain group-hover:scale-110 transition duration-500"
-                />
-              </div>
-
-              <h3 className="text-[11px] md:text-sm font-semibold line-clamp-2 h-8 md:h-10 mb-2 group-hover:text-red-600 transition-colors">
-                {item.title}
-              </h3>
-
-              <div className="flex flex-col mb-3">
-                {isRx ? (
-                  <span className="text-blue-600 font-bold text-xs h-10 flex items-center">
-                    Cần tư vấn từ dược sĩ
-                  </span>
-                ) : (
-                  <>
-                    <div className="flex items-end gap-2">
-                      <span className="text-red-600 font-extrabold text-base md:text-lg leading-none">
-                        {Number(item.flash_sale_price).toLocaleString("vi-VN")}đ
-                      </span>
-                    </div>
-                    <span className="text-gray-400 text-[10px] md:text-xs line-through mt-1">
-                      Giá gốc: {Number(item.price).toLocaleString("vi-VN")}đ
-                    </span>
-                  </>
-                )}
-              </div>
-
-              {/* Thanh trạng thái đã bán */}
-              <div className="relative w-full h-4 bg-red-100 rounded-full overflow-hidden border border-red-200">
-                <div
-                  className="absolute top-0 left-0 h-full bg-gradient-to-r from-orange-500 to-red-600"
-                  style={{ width: `${randomSold}%` }}
-                ></div>
-                <span className="absolute top-0 left-0 w-full flex items-center justify-center text-[9px] text-white font-bold uppercase h-full z-10 drop-shadow-sm">
-                  <span className="mr-1">🔥</span> Đã bán {randomSold}
+        {dot && conLai !== null && (
+          <p className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-gray-900">
+            {dangChay ? "Kết thúc sau" : "Bắt đầu sau"}
+            {[
+              Math.floor(conLai / 3600),
+              Math.floor(conLai / 60) % 60,
+              conLai % 60,
+            ].map((n, i) => (
+              <React.Fragment key={i}>
+                {i > 0 && <span aria-hidden>:</span>}
+                <span className="min-w-8 rounded-md bg-red-600 px-1.5 py-1 text-center font-bold tabular-nums text-white">
+                  {haiSo(n)}
                 </span>
-              </div>
-            </Link>
-          );
-        })}
+              </React.Fragment>
+            ))}
+          </p>
+        )}
+
+        <ProductRow
+          key={dot ? `${dot.id}-${dangChay}` : "goi-y"}
+          tieuDe={tieuDe}
+          anTieuDe
+          sanPham={sanPham}
+        />
+
+        {dot && (
+          <Link
+            href="/uu-dai"
+            className="mx-auto mt-3 flex w-fit items-center gap-1 py-1 text-sm font-semibold text-action hover:underline"
+          >
+            Xem tất cả ưu đãi <ChevronRight size={16} aria-hidden />
+          </Link>
+        )}
       </div>
-    </div>
+    </section>
   );
 }

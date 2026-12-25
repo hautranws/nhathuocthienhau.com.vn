@@ -7,6 +7,8 @@ import { createVNPayUrl } from "../../../../lib/payment/vnpay";
 import { createMoMoUrl } from "../../../../lib/payment/momo";
 import { createPayOSLink } from "../../../../lib/payment/payos";
 
+import { bangGia, danhSachDonVi } from "../../../../lib/san-pham";
+
 // Import Zalo OA functions
 import {
   sendZaloOAMessage,
@@ -17,12 +19,19 @@ type SubmittedOrderItem = {
   id: number | string;
   price: number | string;
   quantity: number | string;
+  unit?: string;
 };
 
 type OrderProduct = {
   id: number;
   title: string;
-  price: number;
+  price: number | string;
+  unit: string | null;
+  conversion_units: unknown;
+  is_flash_sale: boolean | null;
+  flash_sale_price: number | string | null;
+  flash_sale_start: string | null;
+  flash_sale_end: string | null;
   is_out_of_stock: boolean | null;
 };
 
@@ -66,7 +75,10 @@ export async function POST(req: Request) {
     const customer = body.customer;
 
     if (!Array.isArray(submittedItems) || submittedItems.length === 0) {
-      return NextResponse.json({ error: "Đơn hàng không có sản phẩm hợp lệ." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Đơn hàng không có sản phẩm hợp lệ." },
+        { status: 400 },
+      );
     }
 
     if (
@@ -78,14 +90,18 @@ export async function POST(req: Request) {
       typeof customer.address !== "string" ||
       !customer.address.trim()
     ) {
-      return NextResponse.json({ error: "Thông tin người nhận chưa hợp lệ." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Thông tin người nhận chưa hợp lệ." },
+        { status: 400 },
+      );
     }
 
     const name = customer.name.trim();
     const phone = customer.phone.trim();
     const address = customer.address.trim();
     const note = typeof customer.note === "string" ? customer.note : "";
-    const deliveryMethod = customer.deliveryMethod === "store" ? "store" : "home";
+    const deliveryMethod =
+      customer.deliveryMethod === "store" ? "store" : "home";
     const shippingMode =
       deliveryMethod === "home" && body.shippingMode === "express"
         ? "express"
@@ -94,7 +110,10 @@ export async function POST(req: Request) {
     const validItems = submittedItems.filter(isSubmittedOrderItem);
 
     if (validItems.length !== submittedItems.length) {
-      return NextResponse.json({ error: "Sản phẩm hoặc số lượng không hợp lệ." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Sản phẩm hoặc số lượng không hợp lệ." },
+        { status: 400 },
+      );
     }
 
     const productIds = Array.from(
@@ -102,7 +121,9 @@ export async function POST(req: Request) {
     );
     const { data: dbProducts, error: productsError } = await supabaseAdmin
       .from("products")
-      .select("id, title, price, is_out_of_stock")
+      .select(
+        "id, title, price, unit, conversion_units, is_flash_sale, flash_sale_price, flash_sale_start, flash_sale_end, is_out_of_stock",
+      )
       .in("id", productIds);
 
     if (productsError) throw productsError;
@@ -113,10 +134,15 @@ export async function POST(req: Request) {
     );
 
     if (productsById.size !== productIds.length) {
-      return NextResponse.json({ error: "Một số sản phẩm không còn tồn tại." }, { status: 409 });
+      return NextResponse.json(
+        { error: "Một số sản phẩm không còn tồn tại." },
+        { status: 409 },
+      );
     }
 
-    const outOfStockProduct = products.find((product) => product.is_out_of_stock);
+    const outOfStockProduct = products.find(
+      (product) => product.is_out_of_stock,
+    );
 
     if (outOfStockProduct) {
       return NextResponse.json(
@@ -125,25 +151,46 @@ export async function POST(req: Request) {
       );
     }
 
-    const priceChanged = validItems.some((item) => {
+    // Giá đúng theo đơn vị khách chọn (Viên/Vỉ/Hộp...), lấy từ database
+    const timGia = (item: SubmittedOrderItem) => {
       const product = productsById.get(Number(item.id));
-      return !product || Number(item.price) !== Number(product.price);
+      if (!product) return null;
+      const cacGia = bangGia(product);
+      const unit = typeof item.unit === "string" ? item.unit.trim() : "";
+      return (
+        (unit
+          ? cacGia.find((gia) => gia.unit === unit)
+          : cacGia.find((gia) => gia.price === Number(item.price))) || null
+      );
+    };
+
+    const priceChanged = validItems.some((item) => {
+      const gia = timGia(item);
+      return !gia || Number(item.price) !== gia.price;
     });
 
     if (priceChanged) {
       return NextResponse.json(
-        { error: "Giá một số sản phẩm vừa thay đổi. Vui lòng tải lại giỏ hàng trước khi đặt." },
+        {
+          error:
+            "Giá một số sản phẩm vừa thay đổi. Vui lòng tải lại giỏ hàng trước khi đặt.",
+        },
         { status: 409 },
       );
     }
 
     const items = validItems.map((item) => {
       const product = productsById.get(Number(item.id));
-      if (!product) throw new Error("Không tìm thấy sản phẩm trong đơn hàng.");
+      const gia = timGia(item);
+      if (!product || !gia) {
+        throw new Error("Không tìm thấy sản phẩm trong đơn hàng.");
+      }
+      // Ghi rõ đơn vị để nhân viên soạn đúng hàng
+      const nhieuDonVi = danhSachDonVi(product).length > 1;
       return {
         id: Number(product.id),
-        title: product.title,
-        price: Number(product.price),
+        title: nhieuDonVi ? `${product.title} (${gia.unit})` : product.title,
+        price: gia.price,
         quantity: Number(item.quantity),
       };
     });
@@ -310,11 +357,7 @@ export async function POST(req: Request) {
         const totalStr = finalAmount.toLocaleString("vi-VN");
 
         // 1. GỬI EMAIL (Sẽ hoạt động khi bạn điền đúng EMAIL_CONFIG ở trên)
-        if (
-          EMAIL_CONFIG.user &&
-          EMAIL_CONFIG.pass &&
-          EMAIL_CONFIG.staffEmail
-        ) {
+        if (EMAIL_CONFIG.user && EMAIL_CONFIG.pass && EMAIL_CONFIG.staffEmail) {
           console.log("🚀 Đang gửi Email báo đơn hàng...");
           const transporter = nodemailer.createTransport({
             service: "gmail",
@@ -323,8 +366,7 @@ export async function POST(req: Request) {
 
           const itemsHtml = items
             .map(
-              (item) =>
-                `<li>${item.title} - SL: <b>${item.quantity}</b></li>`,
+              (item) => `<li>${item.title} - SL: <b>${item.quantity}</b></li>`,
             )
             .join("");
 
@@ -534,7 +576,9 @@ export async function POST(req: Request) {
   } catch (error: unknown) {
     console.error("Payment API Error:", error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Lỗi xử lý thanh toán." },
+      {
+        error: error instanceof Error ? error.message : "Lỗi xử lý thanh toán.",
+      },
       { status: 500 },
     );
   }

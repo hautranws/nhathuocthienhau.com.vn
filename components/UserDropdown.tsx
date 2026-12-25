@@ -39,8 +39,8 @@ export default function UserDropdown({ user }: UserDropdownProps) {
             {displayName.toString().charAt(0).toUpperCase()}
         </div>
         <div className="flex flex-col">
-            <span className="text-xs text-gray-500">Xin chào,</span>
-            <span className="text-sm font-bold text-blue-800 flex items-center gap-1">
+            <span className="hidden text-xs text-white/80 md:block">Xin chào,</span>
+            <span className="text-sm font-bold text-white flex items-center gap-1">
                 {displayName.length > 10 ? displayName.substring(0, 10) + "..." : displayName}
                 <ChevronDown size={14} />
             </span>

@@ -1,81 +1,53 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 
 export default function ProductGallery({
-  mainImage,
-  gallery = [],
+  images,
+  title,
   isOutOfStock = false,
 }: {
-  mainImage: string;
-  gallery?: string[] | null;
+  images: string[];
+  title: string;
   isOutOfStock?: boolean;
 }) {
-  const images = [mainImage, ...(gallery || [])].filter(Boolean);
-  const [activeImage, setActiveImage] = useState(mainImage);
-
-  useEffect(() => {
-    if (mainImage) {
-      setActiveImage(mainImage);
-    }
-  }, [mainImage]);
+  const [viTri, setViTri] = useState(0);
 
   return (
-    <div className="flex flex-col gap-4">
-      {/* --- 1. ẢNH TO CHÍNH GIỮA --- */}
-      <div className="w-full h-[400px] border border-gray-200 rounded-xl overflow-hidden flex items-center justify-center bg-white relative group">
-        {/* [ĐÃ SỬA] Chấp nhận cả link http và mã data:image */}
-        {activeImage &&
-        (activeImage.startsWith("http") || activeImage.startsWith("data:")) ? (
-          <img
-            src={activeImage}
-            alt="Sản phẩm chính"
-            className="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105"
-          />
-        ) : (
-          <div className="flex flex-col items-center justify-center text-gray-300">
-            <span className="text-6xl mb-2">📦</span>
-            <span className="text-sm">Đang tải ảnh...</span>
-          </div>
-        )}
-
+    <div>
+      <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-white">
+        <img
+          src={images[viTri] || images[0]}
+          alt={title}
+          className="h-full w-full object-contain"
+        />
         {isOutOfStock && (
-          <div className="absolute inset-0 flex items-center justify-center bg-gray-700/60">
-            <span className="rounded-full bg-gray-900/90 px-5 py-2 text-base font-bold text-white shadow-lg">
-              Hết hàng
-            </span>
-          </div>
+          <span className="absolute inset-x-0 bottom-4 mx-auto w-fit rounded-full bg-gray-800 px-4 py-1.5 text-sm font-semibold text-white">
+            Tạm hết hàng
+          </span>
         )}
-
-        <div className="absolute top-4 right-4 bg-white p-2 rounded-full shadow cursor-pointer opacity-0 group-hover:opacity-100 transition">
-          🔍
-        </div>
       </div>
 
-      {/* --- 2. HÀNG ẢNH NHỎ BÊN DƯỚI --- */}
-      {images.length > 0 && (
-        <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
-          {images.map((img, index) => (
+      {images.length > 1 && (
+        <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto p-0.5">
+          {images.map((img, i) => (
             <button
-              key={index}
-              onClick={() => setActiveImage(img)}
-              className={`w-20 h-20 flex-shrink-0 border-2 rounded-lg cursor-pointer overflow-hidden bg-white ${
-                activeImage === img
-                  ? "border-blue-600 ring-1 ring-blue-600"
-                  : "border-gray-200 hover:border-blue-400"
+              key={img}
+              type="button"
+              onClick={() => setViTri(i)}
+              aria-label={`Xem ảnh ${i + 1}`}
+              aria-current={i === viTri}
+              className={`h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 bg-white md:h-20 md:w-20 ${
+                i === viTri
+                  ? "border-action"
+                  : "border-gray-200 hover:border-gray-400"
               }`}
             >
-              {/* [ĐÃ SỬA] Chấp nhận cả link http và mã data:image */}
-              {img && (img.startsWith("http") || img.startsWith("data:")) ? (
-                <img
-                  src={img}
-                  alt={`Ảnh nhỏ ${index + 1}`}
-                  className="w-full h-full object-contain"
-                />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center bg-gray-50 text-xs text-gray-400">
-                  Ảnh {index + 1}
-                </div>
-              )}
+              <img
+                src={img}
+                alt=""
+                loading="lazy"
+                className="h-full w-full object-contain"
+              />
             </button>
           ))}
         </div>

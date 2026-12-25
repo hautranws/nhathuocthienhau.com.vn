@@ -2,67 +2,50 @@
 
 import { useEffect, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import Image from "next/image";
 
+// Thanh mảnh ở mép trên khi chuyển trang (không che màn hình)
 export default function PageLoader() {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const query = searchParams.toString();
+  const query = useSearchParams().toString();
   const [loading, setLoading] = useState(false);
 
-  // Ẩn loader khi URL thay đổi, kể cả khi chỉ đổi query string.
   useEffect(() => {
-    const resetTimer = window.setTimeout(() => setLoading(false), 0);
-    return () => window.clearTimeout(resetTimer);
+    const timer = window.setTimeout(() => setLoading(false), 0);
+    return () => window.clearTimeout(timer);
   }, [pathname, query]);
 
   useEffect(() => {
     if (!loading) return;
-
-    const fallbackTimer = window.setTimeout(() => setLoading(false), 8000);
-    return () => window.clearTimeout(fallbackTimer);
+    const timer = window.setTimeout(() => setLoading(false), 8000);
+    return () => window.clearTimeout(timer);
   }, [loading]);
 
-  // Hiện loader khi click vào link nội bộ
   useEffect(() => {
     const handleClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0) return;
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return;
       const anchor = (e.target as HTMLElement).closest("a");
       if (
-        anchor &&
-        anchor.href &&
+        anchor?.href &&
         !anchor.target &&
-        !anchor.href.startsWith("mailto:") &&
-        !anchor.href.startsWith("tel:") &&
         anchor.origin === window.location.origin &&
-        anchor.pathname !== window.location.pathname
+        anchor.pathname + anchor.search !==
+          window.location.pathname + window.location.search
       ) {
         setLoading(true);
       }
     };
-
     document.addEventListener("click", handleClick);
-    return () => {
-      document.removeEventListener("click", handleClick);
-    };
+    return () => document.removeEventListener("click", handleClick);
   }, []);
 
   if (!loading) return null;
 
   return (
-    <div className="fixed inset-0 z-9999 flex items-center justify-center bg-white/70 backdrop-blur-sm transition-opacity duration-300">
-      <div className="flex flex-col items-center gap-3 bg-white rounded-2xl shadow-lg px-10 py-8">
-        <Image
-          src="/logo-thienhau-tab.png"
-          alt="Đang tải..."
-          width={72}
-          height={72}
-          className="animate-spin"
-          style={{ animationDuration: "1s", animationTimingFunction: "linear" }}
-        />
-        <p className="text-gray-500 text-sm font-medium tracking-wide">
-          Đang tải...
-        </p>
-      </div>
-    </div>
+    <div
+      role="progressbar"
+      aria-label="Đang tải trang"
+      className="thanh-tai fixed inset-x-0 top-0 z-[9999] h-[3px] bg-action"
+    />
   );
 }
