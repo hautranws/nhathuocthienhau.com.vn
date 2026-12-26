@@ -39,7 +39,8 @@ export async function GET() {
         .from("products")
         .select("id", dem)
         .not("old_price", "is", null)
-        .neq("old_price", 0),
+        // Cột này là chữ: để trống hoặc "0" nghĩa là không giảm giá
+        .not("old_price", "in", '("","0")'),
       supabaseAdmin
         .from("products")
         .select("id", dem)
