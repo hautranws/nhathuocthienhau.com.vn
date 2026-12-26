@@ -9,7 +9,7 @@ import MobileBottomNav from "@/components/MobileBottomNav";
 import Footer from "@/components/Footer";
 import LiveChat from "@/components/LiveChat";
 import PageLoader from "@/components/PageLoader";
-import PurchaseChannelBanner from "@/components/PurchaseChannelBanner";
+import QuaDonDauPopup from "@/components/QuaDonDauPopup";
 
 export const metadata: Metadata = {
   metadataBase: new URL(
@@ -69,7 +69,7 @@ export default function RootLayout({
           <KhungWeb
             dau={
               <>
-                <PurchaseChannelBanner />
+                <QuaDonDauPopup />
                 <Header />
               </>
             }

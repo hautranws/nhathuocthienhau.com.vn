@@ -17,6 +17,7 @@ import {
   generateOrderMessage,
 } from "../../../../lib/payment/zalo-oa";
 import { MA_DON_DAU } from "@/lib/ma-don-dau";
+import { daTungDat } from "@/lib/qua-don-dau";
 
 type SubmittedOrderItem = {
   id: number | string;
@@ -258,17 +259,14 @@ export async function POST(req: Request) {
           );
 
         if (coupon.code === MA_DON_DAU) {
-          const so = phone.replace(/\D/g, "").replace(/^(84|0)+/, "");
-          const { data: donCu, error: loiDonCu } = await supabaseAdmin
-            .from("orders")
-            .select("id")
-            .in("phone", [`0${so}`, `84${so}`, `+84${so}`, phone])
-            .not("payment_status", "in", '("cancelled","failed")')
-            .limit(1);
-          if (loiDonCu) throw loiDonCu;
-          if (donCu?.length)
+          const toi = await nguoiDungHienTai();
+          if (!toi?.quaSdt)
             return boMa(
-              `Mã ${MA_DON_DAU} chỉ dành cho đơn đầu tiên trên web, số điện thoại này đã đặt trước đây. Bạn xem lại tổng tiền rồi đặt lại nhé.`,
+              "Bạn đăng nhập bằng số điện thoại để nhận mã giảm cho đơn đầu tiên.",
+            );
+          if (await daTungDat(toi, phone))
+            return boMa(
+              "Mã này chỉ dành cho đơn đầu tiên trên web, số điện thoại của bạn đã đặt hàng trước đây. Bạn xem lại tổng tiền rồi đặt lại nhé.",
             );
         }
 

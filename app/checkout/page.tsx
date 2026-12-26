@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getSafeSupabaseUser, supabase } from "@/lib/supabaseClient";
 import SuggestedProductsCart from "@/components/SuggestedProductsCart";
-import { KHOA_LUU_MA, MA_DON_DAU } from "@/lib/ma-don-dau";
+import { formatPrice } from "@/lib/format-price";
+import { MA_DON_DAU, type QuaDonDau } from "@/lib/ma-don-dau";
 
 // --- KHUNG GIỜ GIAO HÀNG (Giữ lại biến để không bị lỗi code cũ) ---
 const TIME_SLOTS = [
@@ -22,19 +23,6 @@ const TIME_SLOTS = [
   "19:00 - 20:00",
   "20:00 - 21:00",
 ];
-
-const maDaNhan = () => {
-  try {
-    return localStorage.getItem(KHOA_LUU_MA);
-  } catch {
-    return null;
-  }
-};
-const xoaMaDaNhan = () => {
-  try {
-    localStorage.removeItem(KHOA_LUU_MA);
-  } catch {}
-};
 
 export default function CheckoutPage() {
   const { cart, removeFromCart, updateQuantity, dongBoGia } = useCart();
@@ -98,6 +86,7 @@ export default function CheckoutPage() {
   const [couponMessage, setCouponMessage] = useState({ type: "", text: "" });
   const [discountAmount, setDiscountAmount] = useState(0);
   const [checkingCoupon, setCheckingCoupon] = useState(false);
+  const [qua, setQua] = useState<QuaDonDau | null>(null);
   const [availableCoupons, setAvailableCoupons] = useState<any[]>([]);
 
   // Tính tổng tiền GỐC
@@ -434,6 +423,12 @@ export default function CheckoutPage() {
     };
     const fetchCoupons = async () => {
       const now = new Date().toISOString();
+      const quaCuaToi: QuaDonDau | null = await fetch("/api/toi/qua-don-dau", {
+        cache: "no-store",
+      })
+        .then((r) => r.json())
+        .catch(() => null);
+      setQua(quaCuaToi);
       const { data } = await supabase
         .from("coupons")
         .select("*")
@@ -446,8 +441,8 @@ export default function CheckoutPage() {
           data.filter(
             (c) =>
               (c.usage_limit === 0 || c.used_count < c.usage_limit) &&
-              // Mã đơn đầu chỉ tự áp cho khách đã mở trang /khach-moi
-              (c.code !== MA_DON_DAU || maDaNhan() === c.code),
+              // Mã đơn đầu chỉ dành cho khách đã đăng nhập và chưa từng đặt hàng
+              (c.code !== MA_DON_DAU || quaCuaToi?.trangThai === "duoc-nhan"),
           ),
         );
     };
@@ -550,6 +545,17 @@ export default function CheckoutPage() {
     const codeToTest = (codeOverride || couponCode).toUpperCase().trim();
     if (codeOverride) setCouponCode(codeOverride);
     if (!codeToTest) {
+      setCheckingCoupon(false);
+      return;
+    }
+    if (codeToTest === MA_DON_DAU && qua?.trangThai !== "duoc-nhan") {
+      setCouponMessage({
+        type: "error",
+        text:
+          qua?.trangThai === "da-dat"
+            ? "Mã này chỉ dành cho đơn đầu tiên trên web."
+            : "Bạn đăng nhập bằng số điện thoại để nhận mã này.",
+      });
       setCheckingCoupon(false);
       return;
     }
@@ -788,7 +794,6 @@ export default function CheckoutPage() {
         if (data.boMa) {
           // Mã không dùng được: gỡ ra để khách xem lại tổng tiền rồi đặt tiếp
           const maHong = (appliedCoupon as any)?.code;
-          if (maHong === MA_DON_DAU) xoaMaDaNhan();
           setAvailableCoupons((ds) => ds.filter((c) => c.code !== maHong));
           setAppliedCoupon(null);
           setDiscountAmount(0);
@@ -797,7 +802,6 @@ export default function CheckoutPage() {
         }
         throw new Error(data.error);
       }
-      xoaMaDaNhan();
       if (data.url) window.location.href = data.url;
       else {
         itemsToOrder.forEach((item) => removeFromCart(item.key));
@@ -1226,6 +1230,19 @@ export default function CheckoutPage() {
                       {checkingCoupon ? "..." : "Áp dụng"}
                     </button>
                   </div>
+
+                  {qua?.trangThai === "chua-dang-nhap" && (
+                    <p className="mb-2 text-sm text-gray-800">
+                      Đơn online đầu tiên từ {formatPrice(qua.toiThieu)}đ được
+                      giảm {formatPrice(qua.giam)}đ.{" "}
+                      <Link
+                        href="/login?qua=1&redirect=/checkout"
+                        className="font-bold text-action underline"
+                      >
+                        Đăng nhập để nhận
+                      </Link>
+                    </p>
+                  )}
 
                   {couponMessage.text && (
                     <p

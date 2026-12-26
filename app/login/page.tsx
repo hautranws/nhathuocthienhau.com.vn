@@ -65,7 +65,10 @@ function OtpBoxes({
 function LoginPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectTo = searchParams.get("redirect") ?? "/";
+  // Chỉ quay về trang trong web này
+  const noiVe = searchParams.get("redirect") ?? "/";
+  const redirectTo = /^\/(?![/\\])/.test(noiVe) ? noiVe : "/";
+  const nhanQua = searchParams.get("qua") === "1";
 
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
@@ -172,7 +175,7 @@ function LoginPageContent() {
         throw new Error(result.error || "Mã PIN không đúng.");
       }
 
-      window.location.assign(result.redirectTo ?? redirectTo);
+      window.location.assign(redirectTo);
     } catch (error: unknown) {
       setMessage(`${error instanceof Error ? error.message : "Mã PIN không đúng."}`);
     } finally {
@@ -201,7 +204,7 @@ function LoginPageContent() {
         throw new Error(result.error || "Không thể lưu mã PIN.");
       }
 
-      window.location.assign(result.redirectTo ?? redirectTo);
+      window.location.assign(redirectTo);
     } catch (error: unknown) {
       setMessage(`${error instanceof Error ? error.message : "Không thể lưu mã PIN."}`);
     } finally {
@@ -243,7 +246,7 @@ function LoginPageContent() {
             : "Số điện thoại đã được xác minh. Hãy tạo mã PIN 6 số.",
         );
       } else {
-        window.location.assign(result.redirectTo ?? redirectTo);
+        window.location.assign(redirectTo);
       }
     } catch (error: unknown) {
       setMessage(
@@ -298,7 +301,9 @@ function LoginPageContent() {
             {isEmailMode ? "Đăng nhập bằng Email" : "Đăng nhập"}
           </h1>
           <p className="text-gray-500 text-sm mt-2 px-4">
-            Xem đơn hàng, lưu địa chỉ và gửi đơn thuốc cho dược sĩ.
+            {nhanQua
+              ? "Nhập số điện thoại để nhận mã giảm cho đơn online đầu tiên."
+              : "Xem đơn hàng, lưu địa chỉ và gửi đơn thuốc cho dược sĩ."}
           </p>
         </div>
 
