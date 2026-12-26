@@ -7,11 +7,12 @@ import { GIA_TOI_DA, docQuyCach } from "@/lib/gia-sapo";
 export const dynamic = "force-dynamic";
 
 // Cập nhật giá theo file Sapo, luôn lưu giá cũ TRƯỚC khi đổi để hoàn tác được.
-// Lịch sử nằm trong kho riêng tư "lich-su-gia", mỗi lần cập nhật là một file.
+// Lịch sử nằm trong kho riêng tư "lich-su-gia": mỗi lần cập nhật là một file .json
+// không bao giờ sửa lại, kèm file đánh dấu "<mã>.xong" và "<mã>.hoan-tac".
 // Trình duyệt gọi: "luu" một lần, rồi "ghi" (hoặc "hoan-tac") nhiều lượt tới khi xong.
 
 const KHO = "lich-su-gia";
-const MOI_LUOT = 150; // số sản phẩm mỗi lượt, để không quá giờ của máy chủ
+const MOI_LUOT = 60; // số sản phẩm mỗi lượt, để không quá giờ của máy chủ
 
 interface Gia {
   chiSo: number | null;
@@ -23,7 +24,6 @@ interface Gia {
 interface LanCapNhat {
   luc: string;
   tenFile: string;
-  trangThai: "dang-ghi" | "xong" | "da-hoan-tac";
   sanPham: { id: number; ten: string; gia: Gia[] }[];
 }
 
@@ -32,22 +32,31 @@ const loi = (tin: string, status = 400) =>
 
 const kho = () => supabaseAdmin.storage.from(KHO);
 
+const guiFile = async (ten: string, noiDung: string) =>
+  (
+    await kho().upload(ten, noiDung, {
+      contentType: "application/json",
+      upsert: true,
+    })
+  ).error;
+
 async function luuLan(ma: string, lan: LanCapNhat) {
   const noiDung = JSON.stringify(lan);
-  const gui = () =>
-    kho().upload(`${ma}.json`, noiDung, {
-      contentType: "application/json",
-      cacheControl: "0",
-      upsert: true,
-    });
-  let { error } = await gui();
+  let error = await guiFile(`${ma}.json`, noiDung);
   if (error) {
     // Lần đầu dùng thì chưa có kho
     await supabaseAdmin.storage.createBucket(KHO, { public: false });
-    ({ error } = await gui());
+    error = await guiFile(`${ma}.json`, noiDung);
   }
   if (error) throw new Error(`Không lưu được giá cũ: ${error.message}`);
 }
+
+const trangThaiTu = (ten: Set<string>, ma: string) =>
+  ten.has(`${ma}.hoan-tac`)
+    ? "da-hoan-tac"
+    : ten.has(`${ma}.xong`)
+      ? "xong"
+      : "dang-ghi";
 
 async function docLan(ma: string): Promise<LanCapNhat | null> {
   const { data } = await kho().download(`${ma}.json`);
@@ -57,12 +66,14 @@ async function docLan(ma: string): Promise<LanCapNhat | null> {
 export async function GET() {
   if (!(await laAdmin())) return khongCoQuyen();
   const { data } = await kho().list("", {
-    limit: 8,
+    limit: 24,
     sortBy: { column: "name", order: "desc" },
   });
+  const ten = new Set((data || []).map((f) => f.name));
   const ds = await Promise.all(
     (data || [])
       .filter((f) => f.name.endsWith(".json"))
+      .slice(0, 8)
       .map(async (f) => {
         const ma = f.name.slice(0, -5);
         const lan = await docLan(ma);
@@ -71,7 +82,7 @@ export async function GET() {
             ma,
             luc: lan.luc,
             tenFile: lan.tenFile,
-            trangThai: lan.trangThai,
+            trangThai: trangThaiTu(ten, ma),
             so: lan.sanPham.reduce((t, s) => t + s.gia.length, 0),
           }
         );
@@ -82,13 +93,12 @@ export async function GET() {
 
 // Đổi giá một sản phẩm. nguoc = true là trả về giá cũ.
 // Chỉ trả lại giá nào vẫn đúng bằng giá của lần cập nhật đó, để không đè giá sửa sau.
-async function doiMot(sp: LanCapNhat["sanPham"][number], nguoc: boolean) {
-  const { data: p, error } = await supabaseAdmin
-    .from("products")
-    .select("id, price, conversion_units")
-    .eq("id", sp.id)
-    .maybeSingle();
-  if (error || !p) return { duoc: 0, hong: sp.gia.length, boQua: 0 };
+async function doiMot(
+  sp: LanCapNhat["sanPham"][number],
+  p: { price: unknown; conversion_units: unknown } | undefined,
+  nguoc: boolean,
+) {
+  if (!p) return { duoc: 0, hong: sp.gia.length, boQua: 0 };
 
   const thay: Record<string, unknown> = {};
   const quyCach = docQuyCach(p.conversion_units);
@@ -102,7 +112,7 @@ async function doiMot(sp: LanCapNhat["sanPham"][number], nguoc: boolean) {
         : quyCach.find((q) => String(q?.sku ?? "").trim() === g.sku);
     const dangCo =
       g.chiSo === null
-        ? parsePrice(p.price)
+        ? parsePrice(p.price as string)
         : parsePrice(dv?.price as string | undefined);
     if ((g.chiSo !== null && !dv) || dangCo !== tu) {
       boQua++;
@@ -203,7 +213,6 @@ export async function POST(request: NextRequest) {
       await luuLan(ma, {
         luc,
         tenFile: String(body.tenFile ?? "").slice(0, 120),
-        trangThai: "dang-ghi",
         sanPham,
       });
       return NextResponse.json({ ma, tong: sanPham.length });
@@ -214,17 +223,35 @@ export async function POST(request: NextRequest) {
       const tu = Number(body.tu);
       if (!/^[\dTZ-]{20,30}$/.test(ma) || !Number.isInteger(tu) || tu < 0)
         return loi("Yêu cầu không hợp lệ.");
-      const lan = await docLan(ma);
+      const [lan, { data: danhDau }] = await Promise.all([
+        docLan(ma),
+        kho().list("", { search: ma }),
+      ]);
       if (!lan) return loi("Không tìm thấy lần cập nhật này.", 404);
+      const trangThai = trangThaiTu(
+        new Set((danhDau || []).map((f) => f.name)),
+        ma,
+      );
       const nguoc = body.viec === "hoan-tac";
-      if (nguoc ? lan.trangThai === "da-hoan-tac" : lan.trangThai !== "dang-ghi")
+      if (nguoc ? trangThai === "da-hoan-tac" : trangThai !== "dang-ghi")
         return loi("Lần cập nhật này đã xử lý xong rồi.", 409);
 
       const luot = lan.sanPham.slice(tu, tu + MOI_LUOT);
+      const { data: dangCo, error } = await supabaseAdmin
+        .from("products")
+        .select("id, price, conversion_units")
+        .in(
+          "id",
+          luot.map((sp) => sp.id),
+        );
+      if (error) throw error;
+      const theoId = new Map((dangCo || []).map((p) => [Number(p.id), p]));
       const kq = { duoc: 0, hong: 0, boQua: 0 };
-      for (let i = 0; i < luot.length; i += 15) {
+      for (let i = 0; i < luot.length; i += 20) {
         const nhom = await Promise.all(
-          luot.slice(i, i + 15).map((sp) => doiMot(sp, nguoc)),
+          luot
+            .slice(i, i + 20)
+            .map((sp) => doiMot(sp, theoId.get(sp.id), nguoc)),
         );
         for (const k of nhom) {
           kq.duoc += k.duoc;
@@ -236,10 +263,7 @@ export async function POST(request: NextRequest) {
       const xong = tiep >= lan.sanPham.length;
       // Hoàn tác còn món lỗi thì để mở, cho bấm lại
       if (xong && !(nguoc && (kq.hong || body.coHong)))
-        await luuLan(ma, {
-          ...lan,
-          trangThai: nguoc ? "da-hoan-tac" : "xong",
-        });
+        await guiFile(`${ma}.${nguoc ? "hoan-tac" : "xong"}`, "{}");
       return NextResponse.json({
         ...kq,
         tiep,
