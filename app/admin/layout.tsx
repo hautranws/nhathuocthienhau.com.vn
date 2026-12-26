@@ -45,7 +45,7 @@ const MENU: { nhom: string; muc: [string, string, LucideIcon][] }[] = [
       ["Danh sách sản phẩm", "/admin/products", Package],
       ["Thêm sản phẩm", "/admin/add", CopyPlus],
       ["Giá và tồn kho", "/admin/inventory", Warehouse],
-      ["Cập nhật giá từ Excel", "/admin/sync-prices", FileSpreadsheet],
+      ["Cập nhật giá từ Sapo", "/admin/sync-prices", FileSpreadsheet],
       ["Mã SKU", "/admin/manage-sku", Tags],
       ["Mới đăng gần đây", "/admin/activity", History],
     ],
