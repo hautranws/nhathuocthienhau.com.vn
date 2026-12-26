@@ -16,6 +16,7 @@ import {
   sendZaloOAMessage,
   generateOrderMessage,
 } from "../../../../lib/payment/zalo-oa";
+import { MA_DON_DAU } from "@/lib/ma-don-dau";
 
 type SubmittedOrderItem = {
   id: number | string;
@@ -229,11 +230,14 @@ export async function POST(req: Request) {
     let appliedCouponCode = null;
 
     if (couponCode) {
+      // Mã không dùng được thì báo ngay, không lặng lẽ tính giá khác giá khách thấy
+      const boMa = (error: string) =>
+        NextResponse.json({ error, boMa: true }, { status: 409 });
       const { data: coupon } = await supabaseAdmin
         .from("coupons")
         .select("*")
-        .eq("code", couponCode.toUpperCase().trim())
-        .single();
+        .eq("code", String(couponCode).toUpperCase().trim())
+        .maybeSingle();
 
       if (coupon) {
         const now = new Date();
@@ -244,32 +248,52 @@ export async function POST(req: Request) {
         const isMinOrderMet = serverSubTotal >= (coupon.min_order_value || 0);
 
         if (
-          coupon.is_active &&
-          !isExpired &&
-          !isLimitReached &&
-          isMinOrderMet
-        ) {
-          if (coupon.discount_type === "percent") {
-            discountAmount = (serverSubTotal * coupon.discount_value) / 100;
-          } else {
-            discountAmount = coupon.discount_value;
-          }
+          !coupon.is_active ||
+          isExpired ||
+          isLimitReached ||
+          !isMinOrderMet
+        )
+          return boMa(
+            "Mã giảm giá đã hết hạn, hết lượt hoặc đơn chưa đủ điều kiện. Bạn xem lại tổng tiền rồi đặt lại nhé.",
+          );
 
-          if (
-            coupon.max_discount_amount > 0 &&
-            discountAmount > coupon.max_discount_amount
-          ) {
-            discountAmount = coupon.max_discount_amount;
-          }
-          if (discountAmount > serverSubTotal) discountAmount = serverSubTotal;
-          finalAmount = serverSubTotal - discountAmount + shippingFee;
-          appliedCouponCode = coupon.code;
-
-          await supabaseAdmin
-            .from("coupons")
-            .update({ used_count: coupon.used_count + 1 })
-            .eq("id", coupon.id);
+        if (coupon.code === MA_DON_DAU) {
+          const so = phone.replace(/\D/g, "").replace(/^(84|0)+/, "");
+          const { data: donCu, error: loiDonCu } = await supabaseAdmin
+            .from("orders")
+            .select("id")
+            .in("phone", [`0${so}`, `84${so}`, `+84${so}`, phone])
+            .not("payment_status", "in", '("cancelled","failed")')
+            .limit(1);
+          if (loiDonCu) throw loiDonCu;
+          if (donCu?.length)
+            return boMa(
+              `Mã ${MA_DON_DAU} chỉ dành cho đơn đầu tiên trên web, số điện thoại này đã đặt trước đây. Bạn xem lại tổng tiền rồi đặt lại nhé.`,
+            );
         }
+
+        if (coupon.discount_type === "percent") {
+          discountAmount = (serverSubTotal * coupon.discount_value) / 100;
+        } else {
+          discountAmount = coupon.discount_value;
+        }
+
+        if (
+          coupon.max_discount_amount > 0 &&
+          discountAmount > coupon.max_discount_amount
+        ) {
+          discountAmount = coupon.max_discount_amount;
+        }
+        if (discountAmount > serverSubTotal) discountAmount = serverSubTotal;
+        finalAmount = serverSubTotal - discountAmount + shippingFee;
+        appliedCouponCode = coupon.code;
+
+        await supabaseAdmin
+          .from("coupons")
+          .update({ used_count: coupon.used_count + 1 })
+          .eq("id", coupon.id);
+      } else {
+        return boMa("Mã giảm giá không tồn tại.");
       }
     }
 

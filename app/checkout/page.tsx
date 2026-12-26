@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getSafeSupabaseUser, supabase } from "@/lib/supabaseClient";
 import SuggestedProductsCart from "@/components/SuggestedProductsCart";
+import { KHOA_LUU_MA, MA_DON_DAU } from "@/lib/ma-don-dau";
 
 // --- KHUNG GIỜ GIAO HÀNG (Giữ lại biến để không bị lỗi code cũ) ---
 const TIME_SLOTS = [
@@ -21,6 +22,19 @@ const TIME_SLOTS = [
   "19:00 - 20:00",
   "20:00 - 21:00",
 ];
+
+const maDaNhan = () => {
+  try {
+    return localStorage.getItem(KHOA_LUU_MA);
+  } catch {
+    return null;
+  }
+};
+const xoaMaDaNhan = () => {
+  try {
+    localStorage.removeItem(KHOA_LUU_MA);
+  } catch {}
+};
 
 export default function CheckoutPage() {
   const { cart, removeFromCart, updateQuantity, dongBoGia } = useCart();
@@ -430,7 +444,10 @@ export default function CheckoutPage() {
       if (data)
         setAvailableCoupons(
           data.filter(
-            (c) => c.usage_limit === 0 || c.used_count < c.usage_limit,
+            (c) =>
+              (c.usage_limit === 0 || c.used_count < c.usage_limit) &&
+              // Mã đơn đầu chỉ tự áp cho khách đã mở trang /khach-moi
+              (c.code !== MA_DON_DAU || maDaNhan() === c.code),
           ),
         );
     };
@@ -767,7 +784,20 @@ export default function CheckoutPage() {
         }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error);
+      if (!response.ok) {
+        if (data.boMa) {
+          // Mã không dùng được: gỡ ra để khách xem lại tổng tiền rồi đặt tiếp
+          const maHong = (appliedCoupon as any)?.code;
+          if (maHong === MA_DON_DAU) xoaMaDaNhan();
+          setAvailableCoupons((ds) => ds.filter((c) => c.code !== maHong));
+          setAppliedCoupon(null);
+          setDiscountAmount(0);
+          setCouponCode("");
+          setCouponMessage({ type: "error", text: data.error });
+        }
+        throw new Error(data.error);
+      }
+      xoaMaDaNhan();
       if (data.url) window.location.href = data.url;
       else {
         itemsToOrder.forEach((item) => removeFromCart(item.key));
@@ -1183,7 +1213,7 @@ export default function CheckoutPage() {
                     <input
                       type="text"
                       placeholder="Nhập mã giảm giá..."
-                      className="flex-1 p-2 border rounded font-bold uppercase outline-none focus:ring-2 focus:ring-blue-400"
+                      className="min-w-0 flex-1 p-2 border rounded font-bold uppercase outline-none focus:ring-2 focus:ring-blue-400"
                       value={couponCode || ""}
                       onChange={(e) => setCouponCode(e.target.value)}
                     />
@@ -1191,7 +1221,7 @@ export default function CheckoutPage() {
                       type="button"
                       onClick={() => checkCoupon()}
                       disabled={checkingCoupon}
-                      className="bg-blue-600 hover:bg-blue-700 text-white px-4 rounded font-bold transition"
+                      className="shrink-0 whitespace-nowrap bg-blue-600 hover:bg-blue-700 text-white px-4 rounded font-bold transition"
                     >
                       {checkingCoupon ? "..." : "Áp dụng"}
                     </button>
